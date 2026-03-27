@@ -161,6 +161,36 @@ def create_bg(width, height):
     return img
 
 
+def create_photo_bg(width, height, photo_path):
+    """Fondo a partir de una foto del agente con overlay oscuro para legibilidad."""
+    try:
+        photo = Image.open(photo_path).convert('RGB')
+
+        # Resize to cover (mantener ratio, recortar centro)
+        pr = photo.width / photo.height
+        tr = width / height
+        if pr > tr:
+            new_h = height
+            new_w = int(photo.width * height / photo.height)
+        else:
+            new_w = width
+            new_h = int(photo.height * width / photo.width)
+        photo = photo.resize((new_w, new_h), Image.LANCZOS)
+        x = (new_w - width) // 2
+        y = (new_h - height) // 2
+        photo = photo.crop((x, y, x + width, y + height))
+
+        # Overlay oscuro semitransparente
+        overlay = Image.new('RGB', (width, height), BG_COLOR)
+        img = Image.blend(photo, overlay, 0.60)
+
+        # Borde dorado superior
+        ImageDraw.Draw(img).rectangle([0, 0, width, 6], fill=ACCENT)
+        return img
+    except Exception:
+        return create_bg(width, height)
+
+
 # ── Escenas ─────────────────────────────────────────────────
 
 def render_hook(img: Image.Image, scene: dict, spec: dict):
@@ -411,10 +441,10 @@ def render_cta(img: Image.Image, scene: dict, spec: dict):
         draw.text((bx + 30, cy + 14), contact, font=font_ct, fill=ACCENT)
 
 
-def render_scene(scene: dict, spec: dict) -> np.ndarray:
+def render_scene(scene: dict, spec: dict, bg_image: Image.Image = None) -> np.ndarray:
     """Renderiza un frame estático para la escena."""
     w, h = spec['width'], spec['height']
-    img = create_bg(w, h)
+    img = bg_image.copy() if bg_image is not None else create_bg(w, h)
 
     scene_type = scene.get('type', 'content')
 
@@ -446,11 +476,13 @@ def render_scene(scene: dict, spec: dict) -> np.ndarray:
 
 # ── Generador principal ─────────────────────────────────────
 
-def generate_video(script_data: dict, output_path: str, platform: str) -> str:
+def generate_video(script_data: dict, output_path: str, platform: str,
+                   photo_paths: list = None) -> str:
     """
     Genera el video MP4.
     script_data: dict con clave 'scenes' (lista de escenas)
     output_path: ruta completa de salida (.mp4)
+    photo_paths: lista de rutas absolutas a fotos del agente (opcional)
     Devuelve output_path.
     """
     try:
@@ -479,13 +511,21 @@ def generate_video(script_data: dict, output_path: str, platform: str) -> str:
         output_params=['-pix_fmt', 'yuv420p'],
     )
 
+    # Pre-cargar fondos de fotos (una por escena, ciclando)
+    photo_bgs = []
+    if photo_paths:
+        for i in range(len(scenes)):
+            path = photo_paths[i % len(photo_paths)]
+            photo_bgs.append(create_photo_bg(spec['width'], spec['height'], path))
+
     for scene_idx, scene in enumerate(scenes):
         duration   = max(2, int(scene.get('duration', 5)))
         n_frames   = duration * fps
         fade_f     = min(fade_frames, n_frames // 4)
 
         # Renderizar frame estático de la escena
-        static = render_scene(scene, spec)
+        bg = photo_bgs[scene_idx] if photo_bgs else None
+        static = render_scene(scene, spec, bg_image=bg)
 
         # Superponer barra de progreso base para este escena
         progress_end = (scene_idx + 1) / total_scenes

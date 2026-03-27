@@ -3,10 +3,40 @@ import os
 import re
 import time
 import random
+import uuid
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, current_app, send_from_directory
 from flask_login import login_required, current_user
-from models import db, Property, GeneratedContent
+from models import db, Property, PropertyPhoto, GeneratedContent
+from werkzeug.utils import secure_filename
 import anthropic
+
+ALLOWED_PHOTO_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
+
+def _allowed_photo(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_PHOTO_EXTENSIONS
+
+
+def _save_property_photos(files, user_id, prop_id):
+    """Guarda las fotos subidas y devuelve lista de PropertyPhoto (sin agregar a la sesión)."""
+    upload_dir = os.path.join(current_app.root_path, 'static', 'uploads',
+                              str(user_id), str(prop_id))
+    os.makedirs(upload_dir, exist_ok=True)
+
+    photos = []
+    for order, f in enumerate(files):
+        if not f or not f.filename or not _allowed_photo(f.filename):
+            continue
+        ext = f.filename.rsplit('.', 1)[1].lower()
+        filename = f"{uuid.uuid4().hex}.{ext}"
+        f.save(os.path.join(upload_dir, filename))
+        rel_path = f"uploads/{user_id}/{prop_id}/{filename}"
+        photos.append(PropertyPhoto(
+            property_id=prop_id,
+            filename=filename,
+            filepath=rel_path,
+            order=order,
+        ))
+    return photos
 
 generator = Blueprint('generator', __name__, url_prefix='/generar')
 
@@ -88,7 +118,12 @@ def propiedad():
             estado=estado,
         )
         db.session.add(prop)
-        db.session.flush()
+        db.session.flush()  # get prop.id before saving photos
+
+        # Handle photo uploads
+        fotos = request.files.getlist('fotos')
+        for photo in _save_property_photos(fotos, current_user.id, prop.id):
+            db.session.add(photo)
 
         prompts_mod = load_prompts()
         hooks = load_hooks()
@@ -297,6 +332,19 @@ def generate_video():
     except Exception as e:
         return jsonify({'error': f'Error al generar guión: {str(e)}'}), 500
 
+    # ── Resolución de fotos de la propiedad ──
+    photo_paths = []
+    if content_type == 'propiedad':
+        prop_id = data.get('property_id')
+        if prop_id:
+            prop_obj = Property.query.filter_by(id=prop_id, user_id=current_user.id).first()
+            if prop_obj and prop_obj.photos:
+                photo_paths = [
+                    os.path.join(current_app.root_path, 'static', p.filepath)
+                    for p in prop_obj.photos
+                    if os.path.exists(os.path.join(current_app.root_path, 'static', p.filepath))
+                ]
+
     # ── Generar video ──
     videos_dir = os.path.join(current_app.root_path, 'static', 'videos')
     os.makedirs(videos_dir, exist_ok=True)
@@ -304,7 +352,7 @@ def generate_video():
     output_path = os.path.join(videos_dir, filename)
 
     try:
-        make_video(script_data, output_path, platform)
+        make_video(script_data, output_path, platform, photo_paths=photo_paths or None)
     except Exception as e:
         return jsonify({'error': f'Error al renderizar video: {str(e)}'}), 500
 
@@ -319,3 +367,37 @@ def generate_video():
         'platform':  platform,
         'filename':  filename,
     })
+
+
+# ── GUIÓN DE FILMACIÓN ───────────────────────────────────────
+
+@generator.route('/guion-filmacion', methods=['POST'])
+@login_required
+def guion_filmacion():
+    """
+    Endpoint AJAX. Genera guión de filmación escena a escena para el agente.
+    Recibe JSON con datos de la propiedad. Devuelve {guion: [...], consejos: str}
+    """
+    data = request.get_json(force=True) or {}
+
+    prompts_mod   = load_prompts()
+    system_prompt = build_system_prompt(current_user)
+
+    user_message = prompts_mod.FILMING_SCRIPT_TEMPLATE.format(
+        tipo=data.get('tipo', 'Propiedad'),
+        precio=data.get('precio', 'A consultar'),
+        ubicacion=data.get('ubicacion', ''),
+        metros_cuadrados=data.get('metros', 'N/D'),
+        recamaras=data.get('recamaras', 'N/D'),
+        banos=data.get('banos', 'N/D'),
+        caracteristicas=data.get('caracteristicas', ''),
+        estado=data.get('estado', ''),
+    )
+
+    try:
+        raw = call_claude(system_prompt, user_message)
+        guion_data = _parse_json_from_claude(raw)
+    except Exception as e:
+        return jsonify({'error': f'Error al generar guión: {str(e)}'}), 500
+
+    return jsonify(guion_data)

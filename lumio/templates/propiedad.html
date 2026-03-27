@@ -17,7 +17,7 @@
     <div class="lumio-card sticky-top" style="top: 80px;">
       <h5 class="fw-600 mb-4"><i class="bi bi-building me-2 text-accent"></i>Datos de la propiedad</h5>
 
-      <form method="POST" id="propiedadForm">
+      <form method="POST" id="propiedadForm" enctype="multipart/form-data">
 
         <div class="row g-3 mb-3">
           <div class="col-6">
@@ -80,6 +80,22 @@
           <label class="form-label fw-500">Características destacadas</label>
           <textarea name="caracteristicas" class="form-control lumio-input" rows="3"
                     placeholder="Ej: Balcón con vista al parque, cocina equipada, amenities (pileta, gimnasio), cochera, luminoso, piso 8">{{ prop.caracteristicas if prop else '' }}</textarea>
+        </div>
+
+        <!-- Fotos -->
+        <div class="mb-4">
+          <label class="form-label fw-500 d-block mb-2">
+            Fotos de la propiedad
+            <span class="text-muted small fw-400 ms-1">(se usan en el video)</span>
+          </label>
+          <div class="lumio-upload-area" id="uploadArea" onclick="document.getElementById('fotosInput').click()">
+            <i class="bi bi-images fs-3 text-muted opacity-50 mb-2 d-block"></i>
+            <p class="text-muted small mb-0">Hacé click o arrastrá las fotos acá</p>
+            <p class="text-muted" style="font-size:0.75rem;">JPG, PNG, WEBP — Máx. 10 fotos</p>
+          </div>
+          <input type="file" name="fotos" id="fotosInput" multiple accept=".jpg,.jpeg,.png,.webp"
+                 class="d-none" onchange="previewPhotos(this)">
+          <div id="photoPreview" class="d-flex flex-wrap gap-2 mt-2"></div>
         </div>
 
         <!-- Platforms -->
@@ -190,6 +206,38 @@
     </div>
     {% endfor %}
 
+    {% if result %}
+    <!-- Botón guión de filmación -->
+    <div class="lumio-card mb-3 d-flex align-items-center justify-content-between">
+      <div>
+        <p class="fw-600 mb-0"><i class="bi bi-camera-reels me-2 text-accent"></i>Guión de filmación</p>
+        <p class="text-muted small mb-0">Instrucciones escena a escena para filmar vos mismo el video</p>
+      </div>
+      <button class="btn lumio-btn-accent btn-sm" id="btnGuion"
+              onclick="requestFilmingScript(this)"
+              data-tipo="{{ prop.tipo if prop else '' }}"
+              data-precio="{{ prop.precio if prop else '' }}"
+              data-ubicacion="{{ prop.ubicacion if prop else '' }}"
+              data-metros="{{ prop.metros_cuadrados if prop else '' }}"
+              data-recamaras="{{ prop.recamaras if prop else '' }}"
+              data-banos="{{ prop.banos if prop else '' }}"
+              data-caracteristicas="{{ prop.caracteristicas if prop else '' }}"
+              data-estado="{{ prop.estado if prop else '' }}">
+        <i class="bi bi-clapperboard me-1"></i>Generar guión
+      </button>
+    </div>
+    <!-- Resultado del guión -->
+    <div id="filmingScriptResult" style="display:none;" class="lumio-result-card mb-3">
+      <div class="result-card-header">
+        <span class="fw-600"><i class="bi bi-clapperboard me-2 text-accent"></i>Guión de filmación</span>
+        <button class="btn btn-icon" title="Cerrar" onclick="document.getElementById('filmingScriptResult').style.display='none'">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="result-card-body" id="filmingScriptBody"></div>
+    </div>
+    {% endif %}
+
     {% else %}
     <div class="lumio-empty-state h-100 d-flex flex-column justify-content-center">
       <i class="bi bi-building fs-1 text-muted mb-3 d-block opacity-25"></i>
@@ -218,6 +266,115 @@ document.querySelectorAll('.lumio-platform-check input').forEach(cb => {
     this.closest('.lumio-platform-check').classList.toggle('selected', this.checked);
   });
 });
+
+// ── Photo upload preview ──────────────────────────────────
+function previewPhotos(input) {
+  const container = document.getElementById('photoPreview');
+  container.innerHTML = '';
+  const files = Array.from(input.files).slice(0, 10);
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:relative;width:72px;height:72px;';
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      img.style.cssText = 'width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--border);';
+      wrap.appendChild(img);
+      container.appendChild(wrap);
+    };
+    reader.readAsDataURL(file);
+  });
+  if (files.length > 0) {
+    document.getElementById('uploadArea').style.borderColor = 'var(--accent)';
+  }
+}
+
+// Drag & drop support
+const uploadArea = document.getElementById('uploadArea');
+if (uploadArea) {
+  uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.style.borderColor = 'var(--accent)'; });
+  uploadArea.addEventListener('dragleave', () => uploadArea.style.borderColor = '');
+  uploadArea.addEventListener('drop', e => {
+    e.preventDefault();
+    const dt = new DataTransfer();
+    Array.from(e.dataTransfer.files).forEach(f => dt.items.add(f));
+    const input = document.getElementById('fotosInput');
+    input.files = dt.files;
+    previewPhotos(input);
+  });
+}
+
+// ── Filming script ─────────────────────────────────────────
+function requestFilmingScript(btn) {
+  const resultDiv  = document.getElementById('filmingScriptResult');
+  const bodyDiv    = document.getElementById('filmingScriptBody');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generando...';
+
+  const payload = {
+    tipo:            btn.dataset.tipo,
+    precio:          btn.dataset.precio,
+    ubicacion:       btn.dataset.ubicacion,
+    metros:          btn.dataset.metros,
+    recamaras:       btn.dataset.recamaras,
+    banos:           btn.dataset.banos,
+    caracteristicas: btn.dataset.caracteristicas,
+    estado:          btn.dataset.estado,
+  };
+
+  fetch('/generar/guion-filmacion', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  .then(r => r.json())
+  .then(data => {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-clapperboard me-1"></i>Regenerar';
+
+    if (data.error) { showToast('Error: ' + data.error, 'danger'); return; }
+
+    // Render the filming script
+    let html = '';
+    const escenas = data.escenas || [];
+    escenas.forEach((s, i) => {
+      html += `<div class="mb-4 pb-3" style="border-bottom:1px solid var(--border);">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="badge rounded-pill" style="background:var(--accent);color:#000;font-size:0.75rem;">Escena ${s.numero || i+1}</span>
+          <span class="fw-600">${s.nombre || ''}</span>
+          <span class="text-muted small">${s.duracion || ''}s</span>
+        </div>
+        ${s.posicion    ? `<p class="small mb-1"><strong><i class="bi bi-geo-alt me-1 text-accent"></i>Posición:</strong> ${s.posicion}</p>` : ''}
+        ${s.encuadre    ? `<p class="small mb-1"><strong><i class="bi bi-aspect-ratio me-1 text-accent"></i>Encuadre:</strong> ${s.encuadre}</p>` : ''}
+        ${s.movimiento  ? `<p class="small mb-1"><strong><i class="bi bi-arrows-move me-1 text-accent"></i>Movimiento:</strong> ${s.movimiento}</p>` : ''}
+        ${s.dialogo     ? `<div class="mt-2 p-2 rounded" style="background:var(--bg-card);border-left:3px solid var(--accent);">
+            <p class="small text-muted mb-1 fw-600">Lo que decís:</p>
+            <p class="small mb-0">"${s.dialogo}"</p>
+          </div>` : ''}
+        ${s.notas       ? `<p class="small text-muted mt-1 mb-0"><i class="bi bi-lightbulb me-1"></i>${s.notas}</p>` : ''}
+      </div>`;
+    });
+
+    if (data.consejos_generales) {
+      html += `<div class="mt-2 p-3 rounded" style="background:var(--accent-dim,#281c05);border:1px solid var(--accent);">
+        <p class="small fw-600 mb-1"><i class="bi bi-star me-1 text-accent"></i>Consejos generales</p>
+        <p class="small mb-0">${data.consejos_generales}</p>
+      </div>`;
+    }
+
+    bodyDiv.innerHTML = html;
+    resultDiv.style.display = 'block';
+    resultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast('¡Guión generado!');
+  })
+  .catch(err => {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-clapperboard me-1"></i>Generar guión';
+    showToast('Error: ' + err.message, 'danger');
+  });
+}
 
 // ── Video generation ──────────────────────────────────────
 

@@ -708,3 +708,19 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Spinner */
 .spinner-border-sm { width: 1rem; height: 1rem; border-width: 0.15em; }
+
+/* ── Photo Upload Area ───────────────────────────────────── */
+
+.lumio-upload-area {
+  border: 2px dashed var(--border-2);
+  border-radius: var(--radius);
+  padding: 1.5rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  background: var(--bg-card);
+}
+.lumio-upload-area:hover {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}

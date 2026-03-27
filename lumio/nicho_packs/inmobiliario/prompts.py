@@ -188,6 +188,42 @@ Adaptá el texto al perfil del agente y al tono de {platform}.
 Podés agregar o quitar escenas según necesites para llegar a {duration} segundos.
 El JSON debe ser válido — sin comentarios, sin texto adicional."""
 
+FILMING_SCRIPT_TEMPLATE = """Creá un guión de filmación detallado para que el agente inmobiliario pueda filmar un video corto (45-60 segundos) de esta propiedad con su propio teléfono.
+
+DATOS DE LA PROPIEDAD:
+- Tipo: {tipo}
+- Precio: {precio}
+- Ubicación: {ubicacion}
+- Metros cuadrados: {metros_cuadrados}
+- Ambientes: {recamaras} | Baños: {banos}
+- Características especiales: {caracteristicas}
+- Estado: {estado}
+
+INSTRUCCIONES:
+Devolvé ÚNICAMENTE un JSON válido con esta estructura exacta:
+{{
+  "duracion_total": 50,
+  "formato": "vertical 9:16 (TikTok/Instagram)",
+  "consejos_generales": "consejo práctico de 1-2 oraciones sobre luz, hora del día, outfit, etc.",
+  "escenas": [
+    {{
+      "numero": 1,
+      "nombre": "nombre corto de la toma",
+      "duracion": 8,
+      "posicion": "dónde tiene que pararse el agente y mirando a dónde",
+      "encuadre": "cómo encuadrar (plano general, primer plano, cámara baja, etc.)",
+      "movimiento": "si la cámara/agente se mueve, cómo y hacia dónde (o 'Estático')",
+      "dialogo": "exactamente lo que dice el agente en esta toma (natural, como si hablara solo)",
+      "notas": "tip extra: luz, elemento a mostrar, detalle a destacar, etc."
+    }}
+  ]
+}}
+
+- Creá entre 5 y 7 escenas que cubran: exterior, sala/living, cocina, dormitorio principal, baño, amenities (si hay), cierre con CTA
+- El diálogo debe sonar NATURAL, en primera persona, como si el agente estuviera hablando a sus seguidores
+- Sé específico en posiciones: "Párate en la entrada mirando hacia adentro", no "posición frontal"
+- El JSON debe ser válido — sin comentarios, sin texto adicional"""
+
 VIDEO_SCRIPT_BRAND = """Creá un guión de video de marca personal para {platform} sobre el tema: {topic}
 
 TONO: {tone}

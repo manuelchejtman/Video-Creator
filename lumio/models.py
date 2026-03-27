@@ -119,6 +119,22 @@ class Property(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     contents = db.relationship('GeneratedContent', backref='property', lazy=True)
+    photos = db.relationship('PropertyPhoto', backref='property', lazy=True,
+                             order_by='PropertyPhoto.order', cascade='all, delete-orphan')
+
+    def photo_paths(self):
+        return [p.filepath for p in self.photos]
+
+
+class PropertyPhoto(db.Model):
+    __tablename__ = 'property_photos'
+
+    id = db.Column(db.Integer, primary_key=True)
+    property_id = db.Column(db.Integer, db.ForeignKey('properties.id'), nullable=False)
+    filename = db.Column(db.String(255), nullable=False)
+    filepath = db.Column(db.String(512), nullable=False)   # ruta relativa desde static/
+    order = db.Column(db.Integer, default=0)
+    uploaded_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 
 class GeneratedContent(db.Model):
