@@ -236,6 +236,33 @@
       </div>
       <div class="result-card-body" id="filmingScriptBody"></div>
     </div>
+
+    <!-- Pack de imágenes -->
+    <div class="lumio-card mb-3">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div>
+          <p class="fw-600 mb-0"><i class="bi bi-images me-2 text-accent"></i>Pack de imágenes</p>
+          <p class="text-muted small mb-0">Imágenes para todas las plataformas con tu logo como marca de agua + IA Imagen 3</p>
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn lumio-btn-accent btn-sm" id="btnPack"
+                  onclick="generateImagePack(this, {{ prop.id if prop else 0 }})">
+            <i class="bi bi-magic me-1"></i>Generar imágenes
+          </button>
+          <a id="btnDownloadZip" href="#" style="display:none;"
+             class="btn lumio-btn-ghost btn-sm">
+            <i class="bi bi-file-zip me-1"></i>Descargar ZIP
+          </a>
+        </div>
+      </div>
+      <div id="packProgress" style="display:none;" class="mt-3">
+        <div class="progress lumio-progress" style="height:4px;">
+          <div class="progress-bar bg-accent progress-bar-striped progress-bar-animated" style="width:100%"></div>
+        </div>
+        <p class="text-muted small mt-2 mb-0" id="packProgressMsg">Generando imágenes...</p>
+      </div>
+      <div id="packImageGrid" class="mt-3" style="display:none;"></div>
+    </div>
     {% endif %}
 
     {% else %}
@@ -374,6 +401,70 @@ function requestFilmingScript(btn) {
     btn.innerHTML = '<i class="bi bi-clapperboard me-1"></i>Generar guión';
     showToast('Error: ' + err.message, 'danger');
   });
+}
+
+// ── Image Pack ────────────────────────────────────────────
+function generateImagePack(btn, propId) {
+  if (!propId) { showToast('Primero generá el contenido de la propiedad.', 'warning'); return; }
+
+  const progress  = document.getElementById('packProgress');
+  const msg       = document.getElementById('packProgressMsg');
+  const grid      = document.getElementById('packImageGrid');
+  const zipBtn    = document.getElementById('btnDownloadZip');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generando...';
+  progress.style.display = 'block';
+  msg.textContent = 'Generando imágenes con Imagen 3 (puede tardar ~30s)...';
+  grid.style.display = 'none';
+
+  fetch(`/generar/pack/${propId}`, { method: 'POST' })
+    .then(r => r.json())
+    .then(data => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-magic me-1"></i>Regenerar';
+      progress.style.display = 'none';
+
+      if (data.error) { showToast('Error: ' + data.error, 'danger'); return; }
+
+      // Build image grid
+      let html = `<div class="row g-2">`;
+      (data.images || []).forEach(img => {
+        html += `<div class="col-6 col-md-4 col-lg-3">
+          <div class="lumio-pack-thumb" style="position:relative;border-radius:8px;overflow:hidden;aspect-ratio:1/1;background:var(--bg-card-2);">
+            <img src="${img.url}" alt="${img.label}"
+                 style="width:100%;height:100%;object-fit:cover;"
+                 onerror="this.style.display='none'">
+            <div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.8));padding:8px 10px;">
+              <span style="font-size:0.7rem;color:#fff;font-weight:600;">${img.label}</span>
+            </div>
+            <a href="${img.url}" download="${img.filename}"
+               style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.6);border-radius:6px;padding:4px 8px;color:#fff;font-size:0.75rem;text-decoration:none;">
+              <i class="bi bi-download"></i>
+            </a>
+          </div>
+        </div>`;
+      });
+      html += `</div>`;
+      if (data.used_ai) {
+        html += `<p class="text-muted small mt-2 mb-0"><i class="bi bi-stars me-1 text-accent"></i>Imágenes de fondo generadas con Imagen 3 de Google</p>`;
+      }
+      grid.innerHTML = html;
+      grid.style.display = 'block';
+
+      // Show download ZIP button
+      zipBtn.href = `/generar/pack/${propId}/download`;
+      zipBtn.style.display = 'inline-flex';
+      zipBtn.innerHTML = '<i class="bi bi-file-zip me-1"></i>Descargar todo (ZIP)';
+
+      showToast('¡Pack generado! ' + (data.images || []).length + ' imágenes listas.');
+    })
+    .catch(err => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-magic me-1"></i>Generar imágenes';
+      progress.style.display = 'none';
+      showToast('Error: ' + err.message, 'danger');
+    });
 }
 
 // ── Video generation ──────────────────────────────────────

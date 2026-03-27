@@ -12,6 +12,9 @@ class Config:
     ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
     CLAUDE_MODEL = 'claude-sonnet-4-20250514'
 
+    GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY', '')
+    IMAGEN_MODEL = 'imagen-3.0-generate-001'
+
     PLATFORMS_ALL = ['Instagram', 'TikTok', 'YouTube', 'LinkedIn', 'Facebook', 'WhatsApp', 'Zonaprop/Argenprop']
 
 

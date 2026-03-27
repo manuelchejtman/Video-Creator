@@ -401,3 +401,136 @@ def guion_filmacion():
         return jsonify({'error': f'Error al generar guión: {str(e)}'}), 500
 
     return jsonify(guion_data)
+
+
+# ── PACK DE IMÁGENES ─────────────────────────────────────────
+
+@generator.route('/pack/<int:prop_id>', methods=['POST'])
+@login_required
+def generate_pack(prop_id):
+    """
+    Genera el pack completo de imágenes para una propiedad.
+    Usa las fotos subidas por el agente + Imagen 3 (si hay API key).
+    Devuelve JSON con URLs de las imágenes generadas.
+    """
+    from image_pack_generator import generate_image_pack
+    from imagen_generator import generate_marketing_images
+
+    prop = Property.query.filter_by(id=prop_id, user_id=current_user.id).first_or_404()
+
+    # Fotos subidas por el agente
+    photo_paths = [
+        os.path.join(current_app.root_path, 'static', p.filepath)
+        for p in prop.photos
+        if os.path.exists(os.path.join(current_app.root_path, 'static', p.filepath))
+    ]
+
+    # Logo del agente
+    logo_path = None
+    if current_user.logo_path:
+        candidate = os.path.join(current_app.root_path, 'static', current_user.logo_path)
+        if os.path.exists(candidate):
+            logo_path = candidate
+
+    # Generar imágenes con Imagen 3 (si hay key)
+    ai_images = []
+    google_key = current_app.config.get('GOOGLE_API_KEY', '')
+    if google_key:
+        prop_data = {
+            'tipo': prop.tipo, 'ubicacion': prop.ubicacion,
+            'metros_cuadrados': prop.metros_cuadrados,
+            'caracteristicas': prop.caracteristicas,
+        }
+        ai_images = generate_marketing_images(
+            api_key=google_key,
+            model=current_app.config.get('IMAGEN_MODEL', 'imagen-3.0-generate-001'),
+            property_data=prop_data,
+            n=2,
+            orient='v',
+        )
+
+    # Directorio de salida
+    pack_dir = os.path.join(current_app.root_path, 'static', 'packs',
+                            str(current_user.id), str(prop_id))
+
+    prop_data_full = {
+        'tipo': prop.tipo, 'precio': prop.precio,
+        'ubicacion': prop.ubicacion, 'metros_cuadrados': prop.metros_cuadrados,
+        'recamaras': prop.recamaras, 'banos': prop.banos,
+        'caracteristicas': prop.caracteristicas,
+    }
+
+    try:
+        results = generate_image_pack(
+            property_data=prop_data_full,
+            photo_paths=photo_paths,
+            output_dir=pack_dir,
+            logo_path=logo_path,
+            extra_images=ai_images or None,
+        )
+    except Exception as e:
+        return jsonify({'error': f'Error al generar imágenes: {str(e)}'}), 500
+
+    # Construir URLs
+    output = []
+    for r in results:
+        rel = f"packs/{current_user.id}/{prop_id}/{r['filename']}"
+        output.append({
+            'key':      r['key'],
+            'label':    r['label'],
+            'url':      url_for('static', filename=rel),
+            'filename': r['filename'],
+        })
+
+    used_ai = len(ai_images) > 0
+    return jsonify({'images': output, 'used_ai': used_ai, 'property_id': prop_id})
+
+
+@generator.route('/pack/<int:prop_id>/download')
+@login_required
+def download_pack(prop_id):
+    """
+    Descarga un ZIP con todas las imágenes del pack + videos generados.
+    """
+    import zipfile
+    import io as _io
+
+    prop = Property.query.filter_by(id=prop_id, user_id=current_user.id).first_or_404()
+
+    pack_dir = os.path.join(current_app.root_path, 'static', 'packs',
+                            str(current_user.id), str(prop_id))
+    videos_dir = os.path.join(current_app.root_path, 'static', 'videos')
+
+    zip_buffer = _io.BytesIO()
+    folder_name = f"lumio_{prop.tipo or 'propiedad'}_{prop_id}".replace(' ', '_')
+
+    with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zf:
+        # Imágenes del pack
+        if os.path.isdir(pack_dir):
+            for fname in os.listdir(pack_dir):
+                if fname.endswith('.jpg'):
+                    key = fname.replace('.jpg', '')
+                    # Nombre de carpeta por plataforma
+                    from image_pack_generator import PACK_SPECS
+                    plat = PACK_SPECS.get(key, {}).get('label', key)
+                    arcname = f"{folder_name}/imagenes/{plat}/{fname}"
+                    zf.write(os.path.join(pack_dir, fname), arcname)
+
+        # Videos generados para esta propiedad
+        prefix = f"{current_user.id}_"
+        if os.path.isdir(videos_dir):
+            for fname in os.listdir(videos_dir):
+                if fname.startswith(prefix) and fname.endswith('.mp4'):
+                    platform_part = fname.rsplit('_', 1)[-1].replace('.mp4', '').capitalize()
+                    arcname = f"{folder_name}/videos/{platform_part}/{fname}"
+                    zf.write(os.path.join(videos_dir, fname), arcname)
+
+    zip_buffer.seek(0)
+
+    from flask import send_file
+    return send_file(
+        zip_buffer,
+        mimetype='application/zip',
+        as_attachment=True,
+        download_name=f"{folder_name}.zip",
+    )

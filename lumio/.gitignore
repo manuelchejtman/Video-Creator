@@ -6,3 +6,4 @@ instance/
 *.db
 static/videos/*.mp4
 static/uploads/
+static/packs/

@@ -13,6 +13,7 @@ class User(db.Model, UserMixin):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
     name = db.Column(db.String(100), nullable=False)
+    logo_path = db.Column(db.String(512), nullable=True)   # ruta relativa desde static/
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     # Relationships

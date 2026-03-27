@@ -37,7 +37,7 @@
 </div>
 {% endif %}
 
-<form method="POST" action="{{ url_for('perfil') }}" id="profileForm">
+<form method="POST" action="{{ url_for('perfil') }}" id="profileForm" enctype="multipart/form-data">
   <div class="row g-4">
     {% for p in preguntas %}
     <div class="col-md-{% if p.tipo == 'textarea' %}12{% else %}6{% endif %}">
@@ -88,7 +88,36 @@
     {% endfor %}
   </div>
 
-  <div class="mt-5 d-flex gap-3 justify-content-end">
+  <!-- Logo del agente -->
+  <div class="lumio-card mt-4 p-4">
+    <h5 class="fw-600 mb-1"><i class="bi bi-image me-2 text-accent"></i>Logo de tu agencia</h5>
+    <p class="text-muted small mb-3">Se usa como marca de agua en todas las imágenes generadas</p>
+    <div class="d-flex align-items-center gap-4 flex-wrap">
+      {% if current_user.logo_path %}
+      <div>
+        <img src="{{ url_for('static', filename=current_user.logo_path) }}"
+             alt="Logo actual" id="logoPreview"
+             style="max-height:80px;max-width:160px;object-fit:contain;border-radius:8px;background:var(--bg-card-2);padding:8px;">
+      </div>
+      {% else %}
+      <div id="logoPreviewWrap" style="display:none;">
+        <img id="logoPreview" alt="Vista previa"
+             style="max-height:80px;max-width:160px;object-fit:contain;border-radius:8px;background:var(--bg-card-2);padding:8px;">
+      </div>
+      {% endif %}
+      <div>
+        <label class="btn lumio-btn-ghost btn-sm" style="cursor:pointer;">
+          <i class="bi bi-upload me-1"></i>
+          {% if current_user.logo_path %}Cambiar logo{% else %}Subir logo{% endif %}
+          <input type="file" name="logo" accept=".png,.jpg,.jpeg,.webp,.svg"
+                 class="d-none" onchange="previewLogo(this)">
+        </label>
+        <p class="text-muted mt-1 mb-0" style="font-size:0.75rem;">PNG, JPG o SVG — fondo transparente recomendado</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4 d-flex gap-3 justify-content-end">
     <a href="{{ url_for('dashboard') }}" class="btn lumio-btn-ghost px-4">
       Cancelar
     </a>
@@ -97,5 +126,21 @@
     </button>
   </div>
 </form>
+
+{% block scripts %}
+<script>
+function previewLogo(input) {
+  if (!input.files || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('logoPreview');
+    const wrap = document.getElementById('logoPreviewWrap');
+    if (img) { img.src = e.target.result; }
+    if (wrap) { wrap.style.display = 'block'; }
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+</script>
+{% endblock %}
 
 {% endblock %}

@@ -58,6 +58,20 @@ def create_app(config_name='default'):
             preguntas = json.load(f)['preguntas']
 
         if request.method == 'POST':
+            # Logo upload
+            logo_file = request.files.get('logo')
+            if logo_file and logo_file.filename:
+                import uuid
+                from werkzeug.utils import secure_filename
+                ext = logo_file.filename.rsplit('.', 1)[-1].lower()
+                if ext in {'png', 'jpg', 'jpeg', 'webp', 'svg'}:
+                    logo_dir = os.path.join(app.root_path, 'static', 'uploads',
+                                            str(current_user.id))
+                    os.makedirs(logo_dir, exist_ok=True)
+                    fname = f"logo_{uuid.uuid4().hex[:8]}.{ext}"
+                    logo_file.save(os.path.join(logo_dir, fname))
+                    current_user.logo_path = f"uploads/{current_user.id}/{fname}"
+
             profile.nombre_agencia = request.form.get('nombre_agencia', '').strip()
             profile.anos_experiencia = request.form.get('anos_experiencia', '').strip()
             profile.ciudad_principal = request.form.get('ciudad_principal', '').strip()
