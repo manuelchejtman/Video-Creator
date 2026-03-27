@@ -129,6 +129,24 @@
           </span>
         </div>
         <div class="d-flex gap-2">
+          <!-- Botón generar video -->
+          {% if platform in ['TikTok', 'Instagram', 'YouTube', 'LinkedIn', 'Facebook', 'WhatsApp'] %}
+          <button class="btn btn-icon btn-gen-video"
+                  title="Generar video MP4"
+                  data-platform="{{ platform }}"
+                  data-prop-id="{{ prop.id if prop else '' }}"
+                  data-tipo="{{ prop.tipo if prop else '' }}"
+                  data-precio="{{ prop.precio if prop else '' }}"
+                  data-ubicacion="{{ prop.ubicacion if prop else '' }}"
+                  data-metros="{{ prop.metros_cuadrados if prop else '' }}"
+                  data-recamaras="{{ prop.recamaras if prop else '' }}"
+                  data-banos="{{ prop.banos if prop else '' }}"
+                  data-caracteristicas="{{ prop.caracteristicas if prop else '' }}"
+                  data-estado="{{ prop.estado if prop else '' }}"
+                  onclick="requestVideo(this)">
+            <i class="bi bi-camera-video"></i>
+          </button>
+          {% endif %}
           <button class="btn btn-icon" title="Copiar"
                   onclick="copyText(`{{ data.content | replace('`', "'") | replace('\n', '\\n') }}`, this)">
             <i class="bi bi-copy"></i>
@@ -143,6 +161,28 @@
       </div>
       <div class="result-card-body">
         <pre class="result-content">{{ data.content }}</pre>
+      </div>
+      <!-- Video container (oculto hasta generar) -->
+      <div class="video-container" id="video-{{ platform | lower | replace('/', '-') }}" style="display:none;">
+        <div class="video-inner p-3 border-top" style="border-color: var(--border) !important;">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <i class="bi bi-film text-accent"></i>
+            <span class="fw-600 small">Video generado</span>
+          </div>
+          <video class="w-100 rounded" controls style="max-height:400px; background:#000;"></video>
+          <div class="d-flex gap-2 mt-2">
+            <a class="btn lumio-btn-accent btn-sm video-download" download>
+              <i class="bi bi-download me-1"></i>Descargar MP4
+            </a>
+            <button class="btn lumio-btn-ghost btn-sm video-copy-caption">
+              <i class="bi bi-copy me-1"></i>Copiar caption
+            </button>
+          </div>
+          <div class="video-voiceover mt-3" style="display:none;">
+            <p class="text-muted small fw-600 mb-1">Guión / Narración:</p>
+            <pre class="result-content" style="font-size:0.8rem;"></pre>
+          </div>
+        </div>
       </div>
       <div class="result-card-footer">
         <span class="char-count text-muted small">{{ data.content | length }} caracteres</span>
@@ -178,5 +218,77 @@ document.querySelectorAll('.lumio-platform-check input').forEach(cb => {
     this.closest('.lumio-platform-check').classList.toggle('selected', this.checked);
   });
 });
+
+// ── Video generation ──────────────────────────────────────
+
+function requestVideo(btn) {
+  const platform = btn.dataset.platform;
+  const containerId = 'video-' + platform.toLowerCase().replace('/', '-');
+  const container = document.getElementById(containerId);
+
+  // Show loading state
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+  const payload = {
+    platform:       platform,
+    content_type:   'propiedad',
+    property_id:    btn.dataset.propId || null,
+    tipo:           btn.dataset.tipo,
+    precio:         btn.dataset.precio,
+    ubicacion:      btn.dataset.ubicacion,
+    metros:         btn.dataset.metros,
+    recamaras:      btn.dataset.recamaras,
+    banos:          btn.dataset.banos,
+    caracteristicas: btn.dataset.caracteristicas,
+    estado:         btn.dataset.estado,
+  };
+
+  fetch('/generar/video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  .then(r => r.json())
+  .then(data => {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-camera-video-fill text-accent"></i>';
+
+    if (data.error) {
+      showToast('Error: ' + data.error, 'danger');
+      btn.innerHTML = '<i class="bi bi-camera-video"></i>';
+      return;
+    }
+
+    // Populate video container
+    container.style.display = 'block';
+    const video = container.querySelector('video');
+    video.src = data.video_url;
+    video.load();
+
+    const dlBtn = container.querySelector('.video-download');
+    dlBtn.href = data.video_url;
+    dlBtn.download = data.filename || 'lumio-video.mp4';
+
+    // Caption copy button
+    const capBtn = container.querySelector('.video-copy-caption');
+    capBtn.onclick = () => copyText(data.caption, capBtn);
+
+    // Voiceover
+    if (data.voiceover) {
+      const voBox = container.querySelector('.video-voiceover');
+      voBox.style.display = 'block';
+      voBox.querySelector('pre').textContent = data.voiceover;
+    }
+
+    showToast('¡Video generado! ' + platform);
+    container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  })
+  .catch(err => {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-camera-video"></i>';
+    showToast('Error al generar video: ' + err.message);
+  });
+}
 </script>
 {% endblock %}

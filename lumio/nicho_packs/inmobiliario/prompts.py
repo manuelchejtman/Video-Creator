@@ -106,3 +106,137 @@ PLATFORM_RULES = {
 - Sin hashtags ni emojis
 - Cierre con CTA para contactar""",
 }
+
+# ── Video script templates ───────────────────────────────────
+
+VIDEO_SCRIPT_PROPERTY = """Creá un guión de video estructurado para {platform} sobre esta propiedad.
+
+DATOS DE LA PROPIEDAD:
+- Tipo: {tipo}
+- Precio: {precio}
+- Ubicación: {ubicacion}
+- Metros cuadrados: {metros_cuadrados}
+- Ambientes: {recamaras} | Baños: {banos}
+- Características: {caracteristicas}
+- Estado: {estado}
+
+SPECS DEL VIDEO:
+- Plataforma: {platform}
+- Duración total: {duration} segundos
+- Orientación: {orientation}
+
+INSTRUCCIONES:
+Devolvé ÚNICAMENTE un JSON válido, sin texto antes ni después, con esta estructura exacta:
+{{
+  "caption": "caption completo listo para publicar (con hashtags si aplica)",
+  "voiceover": "narración completa del video de corrido, como si lo leyera el agente en off",
+  "scenes": [
+    {{
+      "id": 1,
+      "type": "hook",
+      "duration": 4,
+      "headline": "texto principal del gancho (máx 8 palabras, impactante)",
+      "subtext": "frase de apoyo opcional (máx 10 palabras)"
+    }},
+    {{
+      "id": 2,
+      "type": "property",
+      "duration": 5,
+      "tipo": "{tipo}",
+      "headline": "frase que describe la propiedad (máx 6 palabras)",
+      "subtext": "ubicacion y precio de forma atractiva"
+    }},
+    {{
+      "id": 3,
+      "type": "stats",
+      "duration": 6,
+      "headline": "Los números",
+      "stats": [
+        {{"label": "m²", "value": "{metros_cuadrados}"}},
+        {{"label": "Ambientes", "value": "{recamaras}"}},
+        {{"label": "Baños", "value": "{banos}"}}
+      ],
+      "subtext": ""
+    }},
+    {{
+      "id": 4,
+      "type": "features",
+      "duration": 8,
+      "headline": "Lo que la hace especial",
+      "bullets": ["característica 1", "característica 2", "característica 3"]
+    }},
+    {{
+      "id": 5,
+      "type": "price",
+      "duration": 5,
+      "label": "Precio",
+      "headline": "{precio}",
+      "subtext": "frase que justifica el valor o genera urgencia"
+    }},
+    {{
+      "id": 6,
+      "type": "cta",
+      "duration": 5,
+      "headline": "¿Te interesa?",
+      "subtext": "frase que invita a contactar",
+      "contact": "llamada a la acción del agente (máx 6 palabras)"
+    }}
+  ]
+}}
+
+Adaptá el texto al perfil del agente y al tono de {platform}.
+Podés agregar o quitar escenas según necesites para llegar a {duration} segundos.
+El JSON debe ser válido — sin comentarios, sin texto adicional."""
+
+VIDEO_SCRIPT_BRAND = """Creá un guión de video de marca personal para {platform} sobre el tema: {topic}
+
+TONO: {tone}
+
+SPECS DEL VIDEO:
+- Plataforma: {platform}
+- Duración total: {duration} segundos
+- Orientación: {orientation}
+
+Devolvé ÚNICAMENTE un JSON válido con esta estructura:
+{{
+  "caption": "caption listo para publicar",
+  "voiceover": "narración completa del video",
+  "scenes": [
+    {{
+      "id": 1,
+      "type": "hook",
+      "duration": 4,
+      "headline": "gancho que detiene el scroll",
+      "subtext": ""
+    }},
+    {{
+      "id": 2,
+      "type": "content",
+      "duration": 6,
+      "headline": "primera idea clave",
+      "subtext": "desarrollo breve"
+    }},
+    {{
+      "id": 3,
+      "type": "features",
+      "duration": 8,
+      "headline": "Lo que necesitás saber",
+      "bullets": ["punto 1", "punto 2", "punto 3"]
+    }},
+    {{
+      "id": 4,
+      "type": "content",
+      "duration": 6,
+      "headline": "reflexión o dato sorprendente",
+      "subtext": "contexto"
+    }},
+    {{
+      "id": 5,
+      "type": "cta",
+      "duration": 5,
+      "headline": "¿Querés saber más?",
+      "subtext": "seguime para más contenido de {topic}",
+      "contact": "llamada a la acción"
+    }}
+  ]
+}}"""

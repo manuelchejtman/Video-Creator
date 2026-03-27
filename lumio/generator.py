@@ -1,7 +1,9 @@
 import json
 import os
+import re
+import time
 import random
-from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, current_app
+from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, current_app, send_from_directory
 from flask_login import login_required, current_user
 from models import db, Property, GeneratedContent
 import anthropic
@@ -208,3 +210,112 @@ def marca_personal():
         flash('¡Contenido de marca generado!', 'success')
 
     return render_template('marca_personal.html', platforms=platforms, topics=TOPICS, result=result)
+
+
+# ── GENERADOR DE VIDEO ───────────────────────────────────────
+
+VIDEO_PLATFORMS = ['TikTok', 'Instagram', 'YouTube', 'LinkedIn', 'Facebook', 'WhatsApp']
+
+VIDEO_DURATIONS = {
+    'TikTok': 45, 'Instagram': 30, 'YouTube': 90,
+    'LinkedIn': 60, 'Facebook': 60, 'WhatsApp': 30,
+}
+VIDEO_ORIENTATIONS = {
+    'TikTok': 'vertical (9:16)', 'Instagram': 'vertical (9:16)',
+    'YouTube': 'horizontal (16:9)', 'LinkedIn': 'horizontal (16:9)',
+    'Facebook': 'horizontal (16:9)', 'WhatsApp': 'vertical (9:16)',
+}
+
+
+def _parse_json_from_claude(raw: str) -> dict:
+    """Extrae JSON válido del texto de Claude."""
+    # Buscar bloque ```json ... ``` o solo el JSON crudo
+    match = re.search(r'```(?:json)?\s*([\s\S]*?)```', raw)
+    if match:
+        raw = match.group(1)
+    # Buscar primer { hasta el último }
+    start = raw.find('{')
+    end   = raw.rfind('}')
+    if start == -1 or end == -1:
+        raise ValueError("No se encontró JSON en la respuesta de Claude")
+    return json.loads(raw[start:end + 1])
+
+
+@generator.route('/video', methods=['POST'])
+@login_required
+def generate_video():
+    """
+    Endpoint AJAX. Recibe JSON con {platform, content_type, property_id?, topic?, tone?}
+    Devuelve {video_url, caption, voiceover, error?}
+    """
+    from video_generator import generate_video as make_video, PLATFORM_SPECS
+
+    data         = request.get_json(force=True) or {}
+    platform     = data.get('platform', 'TikTok')
+    content_type = data.get('content_type', 'propiedad')
+
+    if platform not in VIDEO_PLATFORMS:
+        return jsonify({'error': f'Plataforma no soportada para video: {platform}'}), 400
+
+    duration    = VIDEO_DURATIONS.get(platform, 45)
+    orientation = VIDEO_ORIENTATIONS.get(platform, 'vertical')
+
+    prompts_mod = load_prompts()
+    system_prompt = build_system_prompt(current_user)
+
+    # ── Construir mensaje para Claude ──
+    if content_type == 'propiedad':
+        prop_id = data.get('property_id')
+        prop = Property.query.filter_by(id=prop_id, user_id=current_user.id).first() if prop_id else None
+
+        user_message = prompts_mod.VIDEO_SCRIPT_PROPERTY.format(
+            platform=platform,
+            tipo=data.get('tipo') or (prop.tipo if prop else 'Propiedad'),
+            precio=data.get('precio') or (prop.precio if prop else 'A consultar'),
+            ubicacion=data.get('ubicacion') or (prop.ubicacion if prop else ''),
+            metros_cuadrados=data.get('metros') or (prop.metros_cuadrados if prop else 'N/D'),
+            recamaras=data.get('recamaras') or (prop.recamaras if prop else 'N/D'),
+            banos=data.get('banos') or (prop.banos if prop else 'N/D'),
+            caracteristicas=data.get('caracteristicas') or (prop.caracteristicas if prop else ''),
+            estado=data.get('estado') or (prop.estado if prop else ''),
+            duration=duration,
+            orientation=orientation,
+        )
+    else:
+        user_message = prompts_mod.VIDEO_SCRIPT_BRAND.format(
+            platform=platform,
+            topic=data.get('topic', 'Marketing inmobiliario'),
+            tone=data.get('tone', 'profesional'),
+            duration=duration,
+            orientation=orientation,
+        )
+
+    # ── Llamar a Claude ──
+    try:
+        raw = call_claude(system_prompt, user_message)
+        script_data = _parse_json_from_claude(raw)
+    except Exception as e:
+        return jsonify({'error': f'Error al generar guión: {str(e)}'}), 500
+
+    # ── Generar video ──
+    videos_dir = os.path.join(current_app.root_path, 'static', 'videos')
+    os.makedirs(videos_dir, exist_ok=True)
+    filename   = f"{current_user.id}_{int(time.time())}_{platform.lower().replace('/', '-')}.mp4"
+    output_path = os.path.join(videos_dir, filename)
+
+    try:
+        make_video(script_data, output_path, platform)
+    except Exception as e:
+        return jsonify({'error': f'Error al renderizar video: {str(e)}'}), 500
+
+    video_url = url_for('static', filename=f'videos/{filename}')
+    caption   = script_data.get('caption', '')
+    voiceover = script_data.get('voiceover', '')
+
+    return jsonify({
+        'video_url': video_url,
+        'caption':   caption,
+        'voiceover': voiceover,
+        'platform':  platform,
+        'filename':  filename,
+    })
