@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% block title %}Generar por propiedad{% endblock %}
+
+{% block content %}
+
+<div class="row mb-4">
+  <div class="col">
+    <h1 class="fw-700 mb-1">Generar por propiedad</h1>
+    <p class="text-muted">Cargá los datos y seleccioná las plataformas donde querés publicar</p>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- ── Form Column ─────────────────────────────────────── -->
+  <div class="col-lg-5">
+    <div class="lumio-card sticky-top" style="top: 80px;">
+      <h5 class="fw-600 mb-4"><i class="bi bi-building me-2 text-accent"></i>Datos de la propiedad</h5>
+
+      <form method="POST" id="propiedadForm">
+
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label fw-500">Tipo</label>
+            <select name="tipo" class="form-select lumio-input" required>
+              <option value="">Tipo...</option>
+              <option value="Departamento" {% if prop and prop.tipo == 'Departamento' %}selected{% endif %}>Departamento</option>
+              <option value="Casa" {% if prop and prop.tipo == 'Casa' %}selected{% endif %}>Casa</option>
+              <option value="PH" {% if prop and prop.tipo == 'PH' %}selected{% endif %}>PH</option>
+              <option value="Local comercial" {% if prop and prop.tipo == 'Local comercial' %}selected{% endif %}>Local comercial</option>
+              <option value="Oficina" {% if prop and prop.tipo == 'Oficina' %}selected{% endif %}>Oficina</option>
+              <option value="Terreno" {% if prop and prop.tipo == 'Terreno' %}selected{% endif %}>Terreno</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-500">Estado</label>
+            <select name="estado" class="form-select lumio-input">
+              <option value="">Estado...</option>
+              <option value="A estrenar" {% if prop and prop.estado == 'A estrenar' %}selected{% endif %}>A estrenar</option>
+              <option value="Muy bueno" {% if prop and prop.estado == 'Muy bueno' %}selected{% endif %}>Muy bueno</option>
+              <option value="Bueno" {% if prop and prop.estado == 'Bueno' %}selected{% endif %}>Bueno</option>
+              <option value="En construcción" {% if prop and prop.estado == 'En construcción' %}selected{% endif %}>En construcción</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-500">Ubicación / Dirección <span class="text-accent">*</span></label>
+          <input type="text" name="ubicacion" class="form-control lumio-input"
+                 value="{{ prop.ubicacion if prop else '' }}"
+                 placeholder="Ej: Av. Santa Fe 2300, Palermo, CABA" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-500">Precio</label>
+          <input type="text" name="precio" class="form-control lumio-input"
+                 value="{{ prop.precio if prop else '' }}"
+                 placeholder="Ej: USD 185.000 o A consultar">
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-4">
+            <label class="form-label fw-500">m²</label>
+            <input type="text" name="metros_cuadrados" class="form-control lumio-input"
+                   value="{{ prop.metros_cuadrados if prop else '' }}" placeholder="85">
+          </div>
+          <div class="col-4">
+            <label class="form-label fw-500">Ambientes</label>
+            <input type="number" name="recamaras" class="form-control lumio-input"
+                   value="{{ prop.recamaras if prop else '' }}" placeholder="3" min="0">
+          </div>
+          <div class="col-4">
+            <label class="form-label fw-500">Baños</label>
+            <input type="number" name="banos" class="form-control lumio-input"
+                   value="{{ prop.banos if prop else '' }}" placeholder="2" min="0">
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-500">Características destacadas</label>
+          <textarea name="caracteristicas" class="form-control lumio-input" rows="3"
+                    placeholder="Ej: Balcón con vista al parque, cocina equipada, amenities (pileta, gimnasio), cochera, luminoso, piso 8">{{ prop.caracteristicas if prop else '' }}</textarea>
+        </div>
+
+        <!-- Platforms -->
+        <div class="mb-4">
+          <label class="form-label fw-500 d-block mb-2">
+            Plataformas
+            <span class="text-muted small fw-400 ms-1">(seleccioná las que querés)</span>
+          </label>
+          <div class="lumio-platform-grid">
+            {% set platforms = ['Instagram', 'TikTok', 'YouTube', 'LinkedIn', 'Facebook', 'WhatsApp', 'Zonaprop/Argenprop'] %}
+            {% for p in platforms %}
+            <label class="lumio-platform-check {% if selected_platforms and p in selected_platforms %}selected{% endif %}">
+              <input type="checkbox" name="platforms" value="{{ p }}"
+                     {% if selected_platforms and p in selected_platforms %}checked{% endif %}>
+              <span class="platform-name">{{ p }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn lumio-btn-accent w-100 btn-lg" id="generateBtn">
+          <i class="bi bi-stars me-2"></i>Generar contenido
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Results Column ─────────────────────────────────── -->
+  <div class="col-lg-7">
+    {% if result %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-600 mb-0">
+        <i class="bi bi-check-circle text-success me-2"></i>
+        Contenido generado para {{ result | length }} plataforma{% if result|length != 1 %}s{% endif %}
+      </h5>
+      <button class="btn lumio-btn-ghost btn-sm" onclick="copyAll()">
+        <i class="bi bi-copy me-1"></i>Copiar todo
+      </button>
+    </div>
+
+    {% for platform, data in result.items() %}
+    <div class="lumio-result-card mb-3" id="result-{{ data.id }}">
+      <div class="result-card-header">
+        <div class="d-flex align-items-center gap-2">
+          <span class="platform-badge platform-{{ platform | lower | replace('/', '-') | replace(' ', '-') }}">
+            {{ platform }}
+          </span>
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-icon" title="Copiar"
+                  onclick="copyText(`{{ data.content | replace('`', "'") | replace('\n', '\\n') }}`, this)">
+            <i class="bi bi-copy"></i>
+          </button>
+          {% if data.id %}
+          <button class="btn btn-icon" title="Favorito"
+                  onclick="toggleFavorite({{ data.id }}, this)">
+            <i class="bi bi-star"></i>
+          </button>
+          {% endif %}
+        </div>
+      </div>
+      <div class="result-card-body">
+        <pre class="result-content">{{ data.content }}</pre>
+      </div>
+      <div class="result-card-footer">
+        <span class="char-count text-muted small">{{ data.content | length }} caracteres</span>
+      </div>
+    </div>
+    {% endfor %}
+
+    {% else %}
+    <div class="lumio-empty-state h-100 d-flex flex-column justify-content-center">
+      <i class="bi bi-building fs-1 text-muted mb-3 d-block opacity-25"></i>
+      <h5 class="fw-600 mb-2 text-muted">Acá aparece el contenido generado</h5>
+      <p class="text-muted small">
+        Completá el formulario de la izquierda, seleccioná las plataformas y hacé click en "Generar".
+      </p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('propiedadForm').addEventListener('submit', function() {
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generando...';
+});
+
+// Platform checkbox visual feedback
+document.querySelectorAll('.lumio-platform-check input').forEach(cb => {
+  cb.addEventListener('change', function() {
+    this.closest('.lumio-platform-check').classList.toggle('selected', this.checked);
+  });
+});
+</script>
+{% endblock %}

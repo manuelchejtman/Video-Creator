@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- ── Welcome ──────────────────────────────────────────── -->
+<div class="row mb-4 align-items-center">
+  <div class="col">
+    <h1 class="fw-700 mb-1">
+      Hola, {{ current_user.name.split()[0] }} <span class="wave">👋</span>
+    </h1>
+    <p class="text-muted mb-0">¿Qué contenido creamos hoy?</p>
+  </div>
+  <div class="col-auto">
+    <span class="badge lumio-plan-badge">
+      <i class="bi bi-stars me-1"></i>Cuenta activa
+    </span>
+  </div>
+</div>
+
+<!-- ── Profile Warning ───────────────────────────────────── -->
+{% if not current_user.has_voice_profile() %}
+<div class="lumio-banner-warning mb-4">
+  <div class="d-flex align-items-center gap-3">
+    <i class="bi bi-person-exclamation fs-3 text-accent flex-shrink-0"></i>
+    <div>
+      <strong>Completá tu perfil de voz</strong>
+      <p class="mb-0 text-muted small">
+        Sin el perfil, el contenido generado es genérico. Con él, suena exactamente como vos.
+        Son 15 preguntas, tarda 5 minutos.
+      </p>
+    </div>
+    <a href="{{ url_for('perfil') }}" class="btn lumio-btn-accent btn-sm ms-auto flex-shrink-0">
+      Completar perfil <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Quick Actions ─────────────────────────────────────── -->
+<div class="row g-3 mb-5">
+  <div class="col-sm-6 col-lg-4">
+    <a href="{{ url_for('generator.propiedad') }}" class="lumio-action-card d-block text-decoration-none">
+      <div class="action-icon">
+        <i class="bi bi-building"></i>
+      </div>
+      <h5 class="fw-600 mb-1">Nueva propiedad</h5>
+      <p class="text-muted small mb-0">
+        Cargá los datos y generá contenido para todas las plataformas
+      </p>
+      <span class="action-arrow"><i class="bi bi-arrow-right"></i></span>
+    </a>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <a href="{{ url_for('generator.marca_personal') }}" class="lumio-action-card d-block text-decoration-none">
+      <div class="action-icon">
+        <i class="bi bi-person-badge"></i>
+      </div>
+      <h5 class="fw-600 mb-1">Marca personal</h5>
+      <p class="text-muted small mb-0">
+        Generá contenido que te posiciona como experto en tu zona
+      </p>
+      <span class="action-arrow"><i class="bi bi-arrow-right"></i></span>
+    </a>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <a href="{{ url_for('biblia') }}" class="lumio-action-card d-block text-decoration-none">
+      <div class="action-icon">
+        <i class="bi bi-book"></i>
+      </div>
+      <h5 class="fw-600 mb-1">Biblia Viral</h5>
+      <p class="text-muted small mb-0">
+        Aprendé cómo funciona el algoritmo de cada plataforma
+      </p>
+      <span class="action-arrow"><i class="bi bi-arrow-right"></i></span>
+    </a>
+  </div>
+</div>
+
+<!-- ── Recent Content ────────────────────────────────────── -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-600 mb-0">Contenido reciente</h4>
+  {% if current_user.generations_count > 0 %}
+  <a href="{{ url_for('historial') }}" class="text-accent small">
+    Ver todo <i class="bi bi-arrow-right ms-1"></i>
+  </a>
+  {% endif %}
+</div>
+
+{% if recent %}
+<div class="row g-3">
+  {% for item in recent %}
+  <div class="col-md-6 col-lg-4">
+    <div class="lumio-content-card h-100" id="content-{{ item.id }}">
+      <div class="content-card-header">
+        <span class="platform-badge platform-{{ item.platform | lower | replace('/', '-') | replace(' ', '-') }}">
+          {{ item.platform }}
+        </span>
+        <span class="content-type-badge">
+          {% if item.content_type == 'propiedad' %}
+            <i class="bi bi-building"></i>
+          {% else %}
+            <i class="bi bi-person-badge"></i>
+          {% endif %}
+        </span>
+      </div>
+      <div class="content-card-body">
+        <p class="content-preview">{{ item.short_preview(140) }}</p>
+      </div>
+      <div class="content-card-footer">
+        <span class="text-muted small">{{ item.created_at.strftime('%d/%m %H:%M') }}</span>
+        <div class="d-flex gap-2">
+          <button class="btn btn-icon" title="Copiar"
+                  onclick="copyText(`{{ item.content | replace('`', "'") | replace('\n', '\\n') }}`, this)">
+            <i class="bi bi-copy"></i>
+          </button>
+          <button class="btn btn-icon {% if item.is_favorite %}active text-accent{% endif %}"
+                  title="Favorito"
+                  onclick="toggleFavorite({{ item.id }}, this)">
+            <i class="bi bi-star{% if item.is_favorite %}-fill{% endif %}"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="lumio-empty-state">
+  <i class="bi bi-stars fs-1 text-accent mb-3 d-block"></i>
+  <h5 class="fw-600 mb-2">Todavía no generaste contenido</h5>
+  <p class="text-muted mb-4">Cargá tu primera propiedad o elegí un tema de marca personal.</p>
+  <a href="{{ url_for('generator.propiedad') }}" class="btn lumio-btn-accent">
+    <i class="bi bi-building me-2"></i>Generar primera propiedad
+  </a>
+</div>
+{% endif %}
+
+{% endblock %}

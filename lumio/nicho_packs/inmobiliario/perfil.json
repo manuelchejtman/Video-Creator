@@ -1,0 +1,134 @@
+{
+  "preguntas": [
+    {
+      "id": 1,
+      "campo": "nombre_agencia",
+      "pregunta": "¿Cuál es tu nombre completo o el de tu marca/agencia?",
+      "tipo": "text",
+      "placeholder": "Ej: María González Propiedades, RE/MAX Centro, Carlos Méndez",
+      "requerido": true
+    },
+    {
+      "id": 2,
+      "campo": "anos_experiencia",
+      "pregunta": "¿Cuántos años llevás en el sector inmobiliario?",
+      "tipo": "select",
+      "opciones": ["Menos de 1 año", "1-3 años", "3-7 años", "7-15 años", "Más de 15 años"],
+      "requerido": true
+    },
+    {
+      "id": 3,
+      "campo": "ciudad_principal",
+      "pregunta": "¿En qué ciudad o región trabajás principalmente?",
+      "tipo": "text",
+      "placeholder": "Ej: Buenos Aires, Palermo, CABA, Rosario, Zona Norte GBA",
+      "requerido": true
+    },
+    {
+      "id": 4,
+      "campo": "zona_especialidad",
+      "pregunta": "¿Cuál es tu zona de especialización específica (barrios, corredores)?",
+      "tipo": "text",
+      "placeholder": "Ej: Palermo, Villa Crespo y Chacarita; Zona Norte (San Isidro, Tigre)",
+      "requerido": false
+    },
+    {
+      "id": 5,
+      "campo": "tipo_propiedades",
+      "pregunta": "¿Con qué tipo de propiedades trabajás principalmente?",
+      "tipo": "text",
+      "placeholder": "Ej: Departamentos y casas residenciales; Locales comerciales y oficinas",
+      "requerido": true
+    },
+    {
+      "id": 6,
+      "campo": "rango_precios",
+      "pregunta": "¿En qué rango de precios solés trabajar?",
+      "tipo": "text",
+      "placeholder": "Ej: USD 80.000 - USD 300.000; desde USD 150.000 en adelante",
+      "requerido": false
+    },
+    {
+      "id": 7,
+      "campo": "cliente_ideal",
+      "pregunta": "¿Quién es tu cliente ideal? Describilo en 1-2 oraciones.",
+      "tipo": "textarea",
+      "placeholder": "Ej: Familias jóvenes buscando su primera casa, entre 30-45 años, que valoran la seguridad del barrio y las escuelas cercanas.",
+      "requerido": false
+    },
+    {
+      "id": 8,
+      "campo": "diferenciador",
+      "pregunta": "¿Cuál es tu diferencial como agente? ¿Por qué te elegiría alguien a vos sobre otro agente?",
+      "tipo": "textarea",
+      "placeholder": "Ej: Conozco cada rincón del barrio hace 15 años. Acompaño todo el proceso, desde la búsqueda hasta la escritura.",
+      "requerido": false
+    },
+    {
+      "id": 9,
+      "campo": "tono",
+      "pregunta": "¿Cómo querés que suene tu contenido?",
+      "tipo": "select",
+      "opciones": [
+        "Profesional y serio",
+        "Cercano y conversacional",
+        "Inspiracional y motivador",
+        "Educativo y didáctico",
+        "Directo y sin vueltas"
+      ],
+      "requerido": true
+    },
+    {
+      "id": 10,
+      "campo": "uso_emojis",
+      "pregunta": "¿Usás emojis en tu comunicación?",
+      "tipo": "select",
+      "opciones": [
+        "Sí, los uso bastante",
+        "Sí, pero con moderación",
+        "Prefiero no usar emojis"
+      ],
+      "requerido": false
+    },
+    {
+      "id": 11,
+      "campo": "historia_personal",
+      "pregunta": "¿Qué te llevó al mundo inmobiliario? (Opcional pero potencia mucho el contenido)",
+      "tipo": "textarea",
+      "placeholder": "Ej: Empecé ayudando a mi familia a encontrar su primera casa y me enamoré del proceso. Hace 8 años que hago de esto mi profesión.",
+      "requerido": false
+    },
+    {
+      "id": 12,
+      "campo": "logros_destacados",
+      "pregunta": "¿Tenés algún logro o dato que te destaque? (Opcional)",
+      "tipo": "textarea",
+      "placeholder": "Ej: +200 propiedades vendidas, especialista certificado en tasaciones, premio al mejor agente de la región 2023",
+      "requerido": false
+    },
+    {
+      "id": 13,
+      "campo": "objeciones_comunes",
+      "pregunta": "¿Cuáles son las objeciones o dudas más frecuentes de tus clientes?",
+      "tipo": "textarea",
+      "placeholder": "Ej: 'Los precios están muy altos', 'No sé si es buen momento para comprar', 'Prefiero esperar'",
+      "requerido": false
+    },
+    {
+      "id": 14,
+      "campo": "llamada_accion",
+      "pregunta": "¿Cómo preferís que te contacten? ¿Cuál es tu CTA habitual?",
+      "tipo": "text",
+      "placeholder": "Ej: Escribime por WhatsApp al +54 9 11 XXXX-XXXX; Mandame un DM; Agendá una llamada gratuita",
+      "requerido": false
+    },
+    {
+      "id": 15,
+      "campo": "plataforma_principal",
+      "pregunta": "¿En qué plataforma querés enfocarte principalmente?",
+      "tipo": "select",
+      "opciones": ["Instagram", "TikTok", "LinkedIn", "Facebook", "YouTube", "WhatsApp", "Zonaprop/Argenprop"],
+      "requerido": false
+    }
+  ]
+}

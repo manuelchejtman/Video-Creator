@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% block title %}Lumio{% endblock %}
+
+{% block main_class %}{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero ─────────────────────────────────────────────── -->
+<section class="lumio-hero">
+  <div class="container py-5">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <div class="badge lumio-badge-accent mb-3">
+          <i class="bi bi-stars me-1"></i>Powered by Claude AI
+        </div>
+        <h1 class="display-4 fw-800 lh-1 mb-4">
+          Contenido inmobiliario viral<br>
+          <span class="text-accent">en minutos, no en horas</span>
+        </h1>
+        <p class="lead text-muted mb-5">
+          Pegás la ficha de una propiedad. Lumio genera todo el contenido para
+          Instagram, TikTok, LinkedIn, WhatsApp y más — con tu voz, tu estilo, tu zona.
+        </p>
+        <div class="d-flex gap-3 flex-wrap">
+          <a href="{{ url_for('auth.register') }}" class="btn lumio-btn-accent btn-lg px-4">
+            Empezar gratis <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+          <a href="#como-funciona" class="btn lumio-btn-ghost btn-lg px-4">
+            Ver cómo funciona
+          </a>
+        </div>
+        <p class="text-muted small mt-3">
+          <i class="bi bi-shield-check me-1 text-accent"></i>Sin tarjeta de crédito
+        </p>
+      </div>
+      <div class="col-lg-6">
+        <div class="lumio-hero-card">
+          <div class="hero-card-header">
+            <span class="platform-dot instagram"></span>
+            <span class="text-muted small ms-2">Instagram · generando...</span>
+          </div>
+          <div class="hero-card-content">
+            <p class="text-accent fw-600 mb-2">
+              "Llevo 3 semanas buscando en Palermo y esto es lo primero que me cierra en todo."
+            </p>
+            <p class="text-muted small mb-3">
+              3 ambientes, 85m², balcón con vista al parque. El precio que estás viendo
+              hoy no va a estar disponible en dos semanas. Si buscás en esta zona,
+              necesitás conocer este departamento antes que nadie.
+            </p>
+            <p class="text-muted small">
+              📍 Palermo Hollywood · USD 185.000<br>
+              <span class="text-accent">#palermo #departamento #buenosaires #inmobiliaria</span>
+            </p>
+          </div>
+          <div class="hero-card-footer">
+            <span class="badge bg-success-subtle text-success">
+              <i class="bi bi-check2 me-1"></i>Generado en 8 segundos
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Features ──────────────────────────────────────────── -->
+<section class="py-6 bg-section" id="como-funciona">
+  <div class="container py-5">
+    <div class="text-center mb-5">
+      <h2 class="fw-700 mb-3">3 niveles de contenido</h2>
+      <p class="text-muted lead">Desde un post rápido hasta el mes completo planificado</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="lumio-feature-card h-100">
+          <div class="feature-number">01</div>
+          <h4 class="fw-600 mb-3">Por propiedad</h4>
+          <p class="text-muted">
+            Pegás los datos de la propiedad y Lumio genera automáticamente el contenido
+            para cada plataforma: caption de Instagram, post de LinkedIn, descripción
+            para Zonaprop, estado de WhatsApp y más.
+          </p>
+          <ul class="feature-list mt-3">
+            <li><i class="bi bi-check2 text-accent me-2"></i>Instagram, TikTok, Facebook</li>
+            <li><i class="bi bi-check2 text-accent me-2"></i>LinkedIn, YouTube</li>
+            <li><i class="bi bi-check2 text-accent me-2"></i>WhatsApp y Zonaprop</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="lumio-feature-card h-100 featured">
+          <div class="feature-number">02</div>
+          <h4 class="fw-600 mb-3">Marca personal</h4>
+          <p class="text-muted">
+            Elegís un tema (mercado, consejos, tu historia) y Lumio genera contenido
+            que te posiciona como experto de tu zona. Con tu voz, tu estilo,
+            optimizado para el algoritmo de cada plataforma.
+          </p>
+          <ul class="feature-list mt-3">
+            <li><i class="bi bi-check2 text-accent me-2"></i>Análisis de mercado</li>
+            <li><i class="bi bi-check2 text-accent me-2"></i>Consejos y educación</li>
+            <li><i class="bi bi-check2 text-accent me-2"></i>Behind the scenes</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="lumio-feature-card h-100">
+          <div class="feature-number">03</div>
+          <h4 class="fw-600 mb-3">Biblia Viral</h4>
+          <p class="text-muted">
+            Guía completa sobre cómo funciona el algoritmo de cada plataforma
+            aplicado al sector inmobiliario. Más biblioteca de ganchos probados,
+            formatos que funcionan y ejemplos reales.
+          </p>
+          <ul class="feature-list mt-3">
+            <li><i class="bi bi-check2 text-accent me-2"></i>Algoritmos explicados</li>
+            <li><i class="bi bi-check2 text-accent me-2"></i>50+ ganchos reales</li>
+            <li><i class="bi bi-check2 text-accent me-2"></i>Estrategias por plataforma</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── How it works ──────────────────────────────────────── -->
+<section class="py-6">
+  <div class="container py-5">
+    <div class="text-center mb-5">
+      <h2 class="fw-700 mb-3">De datos a publicación en 3 pasos</h2>
+    </div>
+    <div class="row g-4 justify-content-center">
+      <div class="col-md-4 text-center">
+        <div class="step-circle">1</div>
+        <h5 class="fw-600 mt-3 mb-2">Configurás tu perfil de voz</h5>
+        <p class="text-muted small">15 preguntas que calibran tu tono, zona, estilo y diferencial. Una vez. Para siempre.</p>
+      </div>
+      <div class="col-md-4 text-center">
+        <div class="step-circle">2</div>
+        <h5 class="fw-600 mt-3 mb-2">Pegás la ficha o elegís un tema</h5>
+        <p class="text-muted small">Datos de la propiedad o tema de marca personal. Seleccionás las plataformas que querés.</p>
+      </div>
+      <div class="col-md-4 text-center">
+        <div class="step-circle">3</div>
+        <h5 class="fw-600 mt-3 mb-2">Copiás y publicás</h5>
+        <p class="text-muted small">Lumio genera todo en segundos. Copiás con un click y pegás donde quieras.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA Final ─────────────────────────────────────────── -->
+<section class="lumio-cta-section py-6">
+  <div class="container py-5 text-center">
+    <h2 class="fw-700 mb-3">El agente que más publica, más vende.</h2>
+    <p class="text-muted lead mb-5">
+      Empezá hoy a crear contenido que posicione tu marca y traiga clientes.
+    </p>
+    <a href="{{ url_for('auth.register') }}" class="btn lumio-btn-accent btn-lg px-5">
+      Crear mi cuenta gratis <i class="bi bi-arrow-right ms-2"></i>
+    </a>
+  </div>
+</section>
+
+{% endblock %}

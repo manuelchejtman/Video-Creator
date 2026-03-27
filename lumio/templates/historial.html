@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}Historial{% endblock %}
+
+{% block content %}
+
+<div class="row mb-4 align-items-center">
+  <div class="col">
+    <h1 class="fw-700 mb-1">Historial</h1>
+    <p class="text-muted mb-0">Todo el contenido que generaste</p>
+  </div>
+  <div class="col-auto d-flex gap-2">
+    <a href="{{ url_for('generator.propiedad') }}" class="btn lumio-btn-accent btn-sm">
+      <i class="bi bi-plus me-1"></i>Nueva generación
+    </a>
+  </div>
+</div>
+
+{% if contents.items %}
+<div class="row g-3">
+  {% for item in contents.items %}
+  <div class="col-md-6 col-lg-4" id="content-card-{{ item.id }}">
+    <div class="lumio-content-card h-100">
+      <div class="content-card-header">
+        <div class="d-flex align-items-center gap-2">
+          <span class="platform-badge platform-{{ item.platform | lower | replace('/', '-') | replace(' ', '-') }}">
+            {{ item.platform }}
+          </span>
+          <span class="badge lumio-type-badge">
+            {% if item.content_type == 'propiedad' %}
+              <i class="bi bi-building me-1"></i>Propiedad
+            {% else %}
+              <i class="bi bi-person-badge me-1"></i>Marca
+            {% endif %}
+          </span>
+        </div>
+        <div class="d-flex gap-1">
+          <button class="btn btn-icon {% if item.is_favorite %}active text-accent{% endif %}"
+                  onclick="toggleFavorite({{ item.id }}, this)" title="Favorito">
+            <i class="bi bi-star{% if item.is_favorite %}-fill{% endif %}"></i>
+          </button>
+          <button class="btn btn-icon text-danger"
+                  onclick="deleteContent({{ item.id }})" title="Eliminar">
+            <i class="bi bi-trash"></i>
+          </button>
+        </div>
+      </div>
+      <div class="content-card-body">
+        {% if item.topic %}
+        <p class="text-accent small fw-500 mb-1">{{ item.topic }}</p>
+        {% endif %}
+        <p class="content-preview">{{ item.short_preview(160) }}</p>
+      </div>
+      <div class="content-card-footer">
+        <span class="text-muted small">{{ item.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+        <button class="btn btn-icon" title="Copiar"
+                onclick="copyText(`{{ item.content | replace('`', "'") | replace('\n', '\\n') }}`, this)">
+          <i class="bi bi-copy"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if contents.pages > 1 %}
+<nav class="mt-5">
+  <ul class="pagination justify-content-center">
+    {% if contents.has_prev %}
+    <li class="page-item">
+      <a class="page-link lumio-page-link" href="{{ url_for('historial', page=contents.prev_num) }}">
+        <i class="bi bi-chevron-left"></i>
+      </a>
+    </li>
+    {% endif %}
+    {% for p in contents.iter_pages() %}
+      {% if p %}
+      <li class="page-item {% if p == contents.page %}active{% endif %}">
+        <a class="page-link lumio-page-link" href="{{ url_for('historial', page=p) }}">{{ p }}</a>
+      </li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+    {% if contents.has_next %}
+    <li class="page-item">
+      <a class="page-link lumio-page-link" href="{{ url_for('historial', page=contents.next_num) }}">
+        <i class="bi bi-chevron-right"></i>
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="lumio-empty-state mt-5">
+  <i class="bi bi-clock-history fs-1 text-muted mb-3 d-block opacity-25"></i>
+  <h5 class="fw-600 mb-2">Todavía no hay contenido generado</h5>
+  <p class="text-muted mb-4">Empezá generando el contenido para tu primera propiedad.</p>
+  <a href="{{ url_for('generator.propiedad') }}" class="btn lumio-btn-accent">
+    <i class="bi bi-building me-2"></i>Generar primera propiedad
+  </a>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function deleteContent(id) {
+  if (!confirm('¿Eliminás este contenido?')) return;
+  fetch(`/contenido/${id}/delete`, {
+    method: 'POST',
+    headers: {'X-Requested-With': 'XMLHttpRequest'}
+  }).then(r => r.json()).then(data => {
+    if (data.ok) {
+      const card = document.getElementById('content-card-' + id);
+      card.style.opacity = '0';
+      card.style.transition = 'opacity 0.3s';
+      setTimeout(() => card.remove(), 300);
+    }
+  });
+}
+</script>
+{% endblock %}

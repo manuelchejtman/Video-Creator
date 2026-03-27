@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Crear cuenta{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-sm-10 col-md-6 col-lg-4">
+
+    <div class="text-center mb-4">
+      <a href="{{ url_for('index') }}" class="lumio-logo-lg d-inline-block mb-3">
+        <span class="text-accent fs-1">✦</span>
+        <span class="d-block fw-700 fs-4">Lumio</span>
+      </a>
+      <h2 class="fw-700 mb-1">Crear cuenta gratuita</h2>
+      <p class="text-muted">Empezá a generar contenido hoy</p>
+    </div>
+
+    <div class="lumio-auth-card">
+      <form method="POST" action="{{ url_for('auth.register') }}">
+        <div class="mb-3">
+          <label class="form-label fw-500">Tu nombre o nombre de agencia</label>
+          <input type="text" name="name" class="form-control lumio-input"
+                 value="{{ name or '' }}" placeholder="Ej: María González" required autofocus>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-500">Email</label>
+          <input type="email" name="email" class="form-control lumio-input"
+                 value="{{ email or '' }}" placeholder="tu@email.com" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-500">Contraseña</label>
+          <div class="input-group">
+            <input type="password" name="password" id="passwordInput"
+                   class="form-control lumio-input" placeholder="Mínimo 6 caracteres" required>
+            <button class="btn lumio-input-addon" type="button" onclick="togglePassword('passwordInput', this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-500">Confirmar contraseña</label>
+          <input type="password" name="confirm_password" class="form-control lumio-input"
+                 placeholder="Repetí tu contraseña" required>
+        </div>
+        <button type="submit" class="btn lumio-btn-accent w-100 btn-lg">
+          Crear mi cuenta <i class="bi bi-arrow-right ms-2"></i>
+        </button>
+      </form>
+
+      <hr class="lumio-divider my-4">
+
+      <p class="text-center text-muted mb-0">
+        ¿Ya tenés cuenta?
+        <a href="{{ url_for('auth.login') }}" class="text-accent fw-600">Iniciar sesión</a>
+      </p>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

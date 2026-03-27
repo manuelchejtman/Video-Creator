@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Perfil de voz{% endblock %}
+
+{% block content %}
+
+<div class="row mb-4 align-items-center">
+  <div class="col">
+    <h1 class="fw-700 mb-1">Perfil de voz</h1>
+    <p class="text-muted mb-0">Estas respuestas calibran todo el contenido que Lumio genera para vos</p>
+  </div>
+  <div class="col-auto">
+    {% if profile %}
+    <div class="d-flex align-items-center gap-2">
+      <span class="text-muted small">Completado</span>
+      <div class="lumio-progress-ring">
+        <span id="pctDisplay" class="text-accent fw-700">{{ profile.completeness_pct() }}%</span>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Progress bar -->
+{% if profile %}
+<div class="mb-4">
+  <div class="progress lumio-progress" style="height: 6px;">
+    <div class="progress-bar bg-accent" id="profileProgressBar"
+         style="width: {{ profile.completeness_pct() }}%"></div>
+  </div>
+</div>
+{% endif %}
+
+{% if profile and profile.completado %}
+<div class="lumio-banner-success mb-4">
+  <i class="bi bi-check-circle-fill me-2 text-success"></i>
+  <strong>Perfil completo.</strong> Todo el contenido generado va a sonar con tu voz y estilo.
+</div>
+{% endif %}
+
+<form method="POST" action="{{ url_for('perfil') }}" id="profileForm">
+  <div class="row g-4">
+    {% for p in preguntas %}
+    <div class="col-md-{% if p.tipo == 'textarea' %}12{% else %}6{% endif %}">
+      <div class="lumio-form-group">
+        <label class="form-label fw-500">
+          <span class="question-number">{{ p.id }}</span>
+          {{ p.pregunta }}
+          {% if p.requerido %}<span class="text-accent">*</span>{% endif %}
+        </label>
+
+        {% set current_val = profile[p.campo] if profile and profile[p.campo] else '' %}
+        {% set current_val = profile | attr(p.campo) if profile else '' %}
+
+        {% if p.tipo == 'text' %}
+          <input type="text" name="{{ p.campo }}" class="form-control lumio-input"
+                 value="{{ current_val or '' }}"
+                 placeholder="{{ p.placeholder or '' }}"
+                 {% if p.requerido %}required{% endif %}>
+
+        {% elif p.tipo == 'textarea' %}
+          <textarea name="{{ p.campo }}" class="form-control lumio-input" rows="3"
+                    placeholder="{{ p.placeholder or '' }}"
+                    {% if p.requerido %}required{% endif %}>{{ current_val or '' }}</textarea>
+
+        {% elif p.tipo == 'select' %}
+          <select name="{{ p.campo }}" class="form-select lumio-input"
+                  {% if p.requerido %}required{% endif %}>
+            <option value="">Seleccioná una opción</option>
+            {% for opt in p.opciones %}
+            <option value="{{ opt }}" {% if current_val == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+
+        {% elif p.tipo == 'radio' %}
+          <div class="lumio-radio-group">
+            {% for opt in p.opciones %}
+            <label class="lumio-radio-option {% if current_val == opt %}selected{% endif %}">
+              <input type="radio" name="{{ p.campo }}" value="{{ opt }}"
+                     {% if current_val == opt %}checked{% endif %}
+                     onchange="this.closest('.lumio-radio-group').querySelectorAll('.lumio-radio-option').forEach(el => el.classList.remove('selected')); this.closest('.lumio-radio-option').classList.add('selected')">
+              {{ opt }}
+            </label>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="mt-5 d-flex gap-3 justify-content-end">
+    <a href="{{ url_for('dashboard') }}" class="btn lumio-btn-ghost px-4">
+      Cancelar
+    </a>
+    <button type="submit" class="btn lumio-btn-accent px-5">
+      <i class="bi bi-check2 me-2"></i>Guardar perfil
+    </button>
+  </div>
+</form>
+
+{% endblock %}

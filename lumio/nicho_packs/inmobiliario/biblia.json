@@ -1,0 +1,118 @@
+{
+  "modulos": [
+    {
+      "id": 1,
+      "titulo": "Los 3 Primeros Segundos",
+      "subtitulo": "El gancho que define si te ven o te ignoran",
+      "icono": "⚡",
+      "descripcion": "El algoritmo de TikTok e Instagram mide cuánto tiempo la gente mira tu video. Si los primeros 3 segundos no enganchan, el video muere. Acá está la fórmula.",
+      "contenido": [
+        {
+          "subtitulo": "Por qué los 3 primeros segundos lo son todo",
+          "texto": "El 70% de los usuarios decide en menos de 3 segundos si sigue viendo o hace scroll. El algoritmo detecta ese comportamiento y decide si distribuir tu contenido o enterrarlo. No importa qué tan buena sea tu propiedad si nadie llega al minuto 1."
+        },
+        {
+          "subtitulo": "Los 5 tipos de gancho que funcionan en inmobiliario",
+          "texto": "1. LA PREGUNTA DIRECTA: '¿Buscás departamento en Palermo y el presupuesto no te alcanza?' — interpela directamente a quien te interesa.\n\n2. EL DATO SORPRENDENTE: 'Esta semana bajaron 3 departamentos en Belgrano por debajo de mercado.' — genera urgencia real.\n\n3. LA HISTORIA: 'Una familia me llamó llorando porque perdió la propiedad que quería. Fue por esto.' — conecta emocionalmente.\n\n4. EL CONTRARIO: 'No busques en Palermo. Mirá esto primero.' — genera curiosidad por la contradicción.\n\n5. EL SECRETO: 'Lo que las inmobiliarias no te muestran en las fotos de Zonaprop:' — promete información privilegiada."
+        },
+        {
+          "subtitulo": "Errores que matan el alcance desde el principio",
+          "texto": "❌ Empezar con 'Hola a todos, hoy les traigo...'\n❌ Mostrar el logo o nombre antes del gancho\n❌ Empezar con música de fondo fuerte sin contexto\n❌ Texto genérico: 'Hermosa propiedad en venta'\n❌ Dar demasiado contexto antes de llegar al punto"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "titulo": "Instagram: Reels vs Carruseles vs Stories",
+      "subtitulo": "Qué formato usar para cada objetivo",
+      "icono": "📸",
+      "descripcion": "Instagram tiene 3 formatos principales y cada uno tiene un algoritmo distinto. Saber cuándo usar cada uno multiplica tu alcance.",
+      "contenido": [
+        {
+          "subtitulo": "Reels: para alcance masivo",
+          "texto": "Los Reels llegan a personas que NO te siguen. Son tu mejor herramienta de captación. Úsalos para:\n- Mostrar propiedades en video corto (15-30 segundos)\n- Consejos rápidos de mercado\n- Behind the scenes de tu trabajo\n- Contenido educativo de 1 minuto\n\nClave: el gancho visual en los primeros 2 segundos es todo."
+        },
+        {
+          "subtitulo": "Carruseles: para autoridad y guardados",
+          "texto": "Los carruseles generan más guardados que cualquier otro formato. Los guardados son la métrica que Instagram más valora para autoridad. Úsalos para:\n- '5 cosas que nadie te dice al comprar una propiedad'\n- 'Checklist para visitar un departamento'\n- Comparativas de zonas\n- Procesos explicados paso a paso\n\nClave: la última slide siempre pide que lo guarden o lo compartan."
+        },
+        {
+          "subtitulo": "Stories: para conversión directa",
+          "texto": "Las Stories llegan a tus seguidores actuales. Son tu canal directo de conversión. Úsalas para:\n- Mostrar propiedades recién ingresadas\n- Hacer preguntas a tu audiencia (encuestas)\n- Compartir testimonios rápidos\n- Links directos a propiedades\n\nClave: publicá 3-5 Stories por día para mantenerte en la mente de tus contactos."
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "titulo": "LinkedIn: El Algoritmo Anti-Links",
+      "subtitulo": "Por qué los posts sin links tienen 3x más alcance",
+      "icono": "💼",
+      "descripcion": "LinkedIn penaliza los posts con links externos porque quiere que la gente se quede en la plataforma. Pero hay una estructura específica que multiplica tu alcance orgánico.",
+      "contenido": [
+        {
+          "subtitulo": "La regla número 1: nunca pongas links en el post",
+          "texto": "LinkedIn reduce el alcance de posts con links externos a la mitad. Si querés compartir un link, ponelo en el primer comentario y mencionalo en el post ('link en el primer comentario'). Esto solo ya puede triplicar tu alcance."
+        },
+        {
+          "subtitulo": "La estructura que funciona",
+          "texto": "LÍNEA 1: El gancho (pregunta o dato sorprendente)\n[línea en blanco]\nLÍNEA 2-3: Contexto mínimo\n[línea en blanco]\nDESARROLLO: párrafos de 1-2 líneas máximo\n[línea en blanco]\nCIERRE: reflexión o aprendizaje\n[línea en blanco]\nCTA: pregunta que invite a comentar\n.\n.\n.\nHASHTAGS (3-5, al final)"
+        },
+        {
+          "subtitulo": "Los mejores horarios para LinkedIn en el sector inmobiliario",
+          "texto": "📅 Martes y Jueves: los días con más tráfico\n⏰ 8:00-10:00 AM: pico de lectores profesionales\n⏰ 12:00-13:00 PM: segundo pico (almuerzo)\n\nEvitá: viernes tarde, fines de semana, lunes temprano.\n\nFrecuencia ideal: 3-4 posts por semana. Consistencia > cantidad."
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "titulo": "WhatsApp: El Canal Más Subestimado",
+      "subtitulo": "Cómo convertir tu lista de contactos en clientes",
+      "icono": "💬",
+      "descripcion": "WhatsApp tiene la tasa de apertura más alta de todos los canales: más del 90% de los mensajes se leen. La mayoría de los agentes lo usa mal.",
+      "contenido": [
+        {
+          "subtitulo": "Estados de WhatsApp: tu publicidad gratis",
+          "texto": "Los estados duran 24 horas y los ven todos tus contactos. Con 139 caracteres máximos, cada estado es como un mini-aviso. La clave:\n\n- Publicá 1-2 estados por día\n- Alternará entre propiedades, consejos y vida profesional\n- Que generen curiosidad o urgencia, no que sean un aviso genérico\n- Ejemplo malo: 'Dpto en venta en Palermo 3 amb $150k'\n- Ejemplo bueno: 'Recién entró algo en Palermo que no va a durar. Escribime si buscás en esa zona 👆'"
+        },
+        {
+          "subtitulo": "Listas de difusión vs grupos",
+          "texto": "LISTAS DE DIFUSIÓN: mensajes personalizados que llegan como mensaje directo (no como grupo). Ideales para anunciar propiedades nuevas a segmentos específicos. El receptor no ve que es una difusión.\n\nGRUPOS: comunidades de compradores/vendedores. Más trabajo de gestión pero generan más conversación y referidos.\n\nRecomendación: empezá con listas de difusión segmentadas por zona o tipo de búsqueda."
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "titulo": "TikTok: Alcance Masivo sin Seguidores",
+      "subtitulo": "Por qué TikTok es la mejor plataforma para agentes nuevos",
+      "icono": "🎵",
+      "descripcion": "TikTok es la única plataforma donde podés tener 0 seguidores y conseguir 100.000 vistas en tu primer video. El algoritmo distribuye contenido basado en engagement, no en seguidores.",
+      "contenido": [
+        {
+          "subtitulo": "Cómo funciona el algoritmo de TikTok",
+          "texto": "TikTok muestra tu video a un pequeño grupo inicial (300-500 personas). Si ese grupo lo mira hasta el final, lo comparte o lo guarda, el algoritmo lo muestra a más gente. Si no, muere ahí.\n\nPor eso:\n1. Los primeros 3 segundos son críticos (mismo que Instagram)\n2. La duración ideal es la que la gente mira COMPLETA (no la más larga)\n3. Pedir que comenten genera distribución extra\n4. Los videos guardados tienen peso enorme en el algoritmo"
+        },
+        {
+          "subtitulo": "Formatos que funcionan en real estate",
+          "texto": "✅ Tour de propiedad (30-60 segundos, con texto superpuesto)\n✅ 'Lo que nadie te muestra en las fotos de...' (revela algo inesperado)\n✅ 'Compré mi primera casa con $X. Así lo hice' (historia personal)\n✅ 'Day in the life de un agente inmobiliario' (genera empatía)\n✅ 'Errores al buscar departamento' (educativo + útil)\n✅ Antes/Después de una propiedad renovada\n\n❌ Evitá: videos muy largos, hablar frente a la cámara sin gancho, música muy fuerte"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "titulo": "Zonaprop y Argenprop: Descripciones que Venden",
+      "subtitulo": "Cómo escribir para que el comprador se imagine viviendo ahí",
+      "icono": "🏠",
+      "descripcion": "El 90% de los agentes copia y pega los datos técnicos en la descripción. Eso no vende. Acá está la diferencia entre una descripción que genera consultas y una que no.",
+      "contenido": [
+        {
+          "subtitulo": "El error más común: describir en vez de vender",
+          "texto": "La mayoría escribe: '3 ambientes, 2 baños, cocina equipada, balcón, luminoso, buena ubicación.'\n\nEl comprador YA VE eso en las fotos y los datos del portal. Lo que necesitás hacer es ayudarle a imaginar su vida ahí:\n\n'Despertás con luz natural desde las 8 de la mañana. El living tiene espacio para recibir o para armar la oficina que siempre quisiste. El barrio cierra todo: a 3 cuadras el mercado, a 5 el subte, y el parque está a la vuelta.'"
+        },
+        {
+          "subtitulo": "La estructura de descripción que convierte",
+          "texto": "PÁRRAFO 1 — El gancho experiencial (1-2 oraciones): qué se siente al entrar\nPÁRRAFO 2 — El estilo de vida que habilita: a quién le sirve y por qué\nPÁRRAFO 3 — El entorno: barrio, servicios, conectividad\nPÁRRAFO 4 — Los detalles que hacen la diferencia (los que no se ven en fotos)\nCIERRE — CTA directo: cómo contactar para visitar\n\nLongitud ideal: 200-350 palabras. Más que eso y nadie lo lee."
+        }
+      ]
+    }
+  ]
+}
