@@ -13,13 +13,18 @@ class User(db.Model, UserMixin):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
     name = db.Column(db.String(100), nullable=False)
-    logo_path = db.Column(db.String(512), nullable=True)   # ruta relativa desde static/
+    logo_path = db.Column(db.String(512), nullable=True)
+    color_primario = db.Column(db.String(7), default='#F5A623')
+    color_secundario = db.Column(db.String(7), default='#0A0F1E')
+    onboarding_completado = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     # Relationships
     voice_profile = db.relationship('VoiceProfile', backref='user', uselist=False, lazy=True)
     properties = db.relationship('Property', backref='user', lazy=True)
     generated_contents = db.relationship('GeneratedContent', backref='user', lazy=True)
+    chat_messages = db.relationship('ChatMessage', backref='user', lazy=True)
+    scheduled_posts = db.relationship('ScheduledPost', backref='user', lazy=True)
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -33,6 +38,10 @@ class User(db.Model, UserMixin):
     @property
     def generations_count(self):
         return len(self.generated_contents)
+
+    @property
+    def active_properties_count(self):
+        return Property.query.filter_by(user_id=self.id, status='activa').count()
 
 
 class VoiceProfile(db.Model):
@@ -115,16 +124,36 @@ class Property(db.Model):
     recamaras = db.Column(db.Integer)
     banos = db.Column(db.Integer)
     caracteristicas = db.Column(db.Text)
-    estado = db.Column(db.String(50))
+    estado = db.Column(db.String(50))          # condición: "a estrenar", "usado", etc.
+    status = db.Column(db.String(20), default='activa')  # CRM: activa/vendida/pausada/en_negociacion
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     contents = db.relationship('GeneratedContent', backref='property', lazy=True)
     photos = db.relationship('PropertyPhoto', backref='property', lazy=True,
                              order_by='PropertyPhoto.order', cascade='all, delete-orphan')
+    scheduled_posts = db.relationship('ScheduledPost', backref='property', lazy=True)
 
     def photo_paths(self):
         return [p.filepath for p in self.photos]
+
+    def cover_photo(self):
+        """Returns the relative filepath of the first photo, or None."""
+        return self.photos[0].filepath if self.photos else None
+
+    @property
+    def status_label(self):
+        return {
+            'activa': 'Activa', 'vendida': 'Vendida',
+            'pausada': 'Pausada', 'en_negociacion': 'En negociación',
+        }.get(self.status, self.status)
+
+    @property
+    def status_color(self):
+        return {
+            'activa': 'success', 'vendida': 'accent',
+            'pausada': 'muted', 'en_negociacion': 'warning',
+        }.get(self.status, 'muted')
 
 
 class PropertyPhoto(db.Model):
@@ -133,7 +162,7 @@ class PropertyPhoto(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     property_id = db.Column(db.Integer, db.ForeignKey('properties.id'), nullable=False)
     filename = db.Column(db.String(255), nullable=False)
-    filepath = db.Column(db.String(512), nullable=False)   # ruta relativa desde static/
+    filepath = db.Column(db.String(512), nullable=False)
     order = db.Column(db.Integer, default=0)
     uploaded_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -147,14 +176,49 @@ class GeneratedContent(db.Model):
 
     content_type = db.Column(db.String(50))   # 'propiedad' | 'marca_personal'
     platform = db.Column(db.String(50))
-    topic = db.Column(db.String(200), nullable=True)  # for personal brand posts
+    topic = db.Column(db.String(200), nullable=True)
 
     content = db.Column(db.Text)
+    edited_content = db.Column(db.Text, nullable=True)   # Versión editada por el agente
+    user_rating = db.Column(db.Integer, default=0)       # 1=like, -1=dislike, 0=neutral
     is_favorite = db.Column(db.Boolean, default=False)
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+    def display_content(self):
+        """Returns edited version if exists, otherwise original."""
+        return self.edited_content if self.edited_content else self.content
+
     def short_preview(self, length=120):
-        if self.content and len(self.content) > length:
-            return self.content[:length] + '...'
-        return self.content or ''
+        text = self.display_content() or ''
+        return text[:length] + '...' if len(text) > length else text
+
+
+class ChatMessage(db.Model):
+    __tablename__ = 'chat_messages'
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    property_id = db.Column(db.Integer, db.ForeignKey('properties.id'), nullable=True)
+    role = db.Column(db.String(10))    # 'user' | 'assistant'
+    content = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class ScheduledPost(db.Model):
+    __tablename__ = 'scheduled_posts'
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    property_id = db.Column(db.Integer, db.ForeignKey('properties.id'), nullable=True)
+    content_id = db.Column(db.Integer, db.ForeignKey('generated_contents.id'), nullable=True)
+
+    platform = db.Column(db.String(50))
+    scheduled_date = db.Column(db.String(10))   # YYYY-MM-DD
+    scheduled_time = db.Column(db.String(5), default='09:00')
+    notes = db.Column(db.Text, nullable=True)
+    color = db.Column(db.String(7), default='#F5A623')
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    content = db.relationship('GeneratedContent', foreign_keys=[content_id])

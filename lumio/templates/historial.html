@@ -6,56 +6,106 @@
 <div class="row mb-4 align-items-center">
   <div class="col">
     <h1 class="fw-700 mb-1">Historial</h1>
-    <p class="text-muted mb-0">Todo el contenido que generaste</p>
+    <p class="text-muted mb-0">Todo el contenido generado — editá, calificá y descargá</p>
   </div>
-  <div class="col-auto d-flex gap-2">
+  <div class="col-auto">
     <a href="{{ url_for('generator.propiedad') }}" class="btn lumio-btn-accent btn-sm">
       <i class="bi bi-plus me-1"></i>Nueva generación
     </a>
   </div>
 </div>
 
+<!-- Filters -->
+<div class="d-flex gap-2 mb-4 flex-wrap">
+  <a href="{{ url_for('historial') }}"
+     class="btn btn-sm {% if not platform_filter and not rating_filter %}lumio-btn-accent{% else %}lumio-btn-ghost{% endif %}">
+    Todos
+  </a>
+  <a href="{{ url_for('historial', rating='liked') }}"
+     class="btn btn-sm {% if rating_filter == 'liked' %}lumio-btn-accent{% else %}lumio-btn-ghost{% endif %}">
+    <i class="bi bi-hand-thumbs-up me-1"></i>Los que me gustaron
+  </a>
+  <a href="{{ url_for('historial', rating='favorites') }}"
+     class="btn btn-sm {% if rating_filter == 'favorites' %}lumio-btn-accent{% else %}lumio-btn-ghost{% endif %}">
+    <i class="bi bi-star me-1"></i>Favoritos
+  </a>
+  {% for plat in ['Instagram','TikTok','YouTube','LinkedIn','Facebook','WhatsApp'] %}
+  <a href="{{ url_for('historial', platform=plat) }}"
+     class="btn btn-sm {% if platform_filter == plat %}lumio-btn-accent{% else %}lumio-btn-ghost{% endif %}">
+    {{ plat }}
+  </a>
+  {% endfor %}
+</div>
+
 {% if contents.items %}
 <div class="row g-3">
   {% for item in contents.items %}
   <div class="col-md-6 col-lg-4" id="content-card-{{ item.id }}">
-    <div class="lumio-content-card h-100">
+    <div class="lumio-content-card h-100" style="display:flex;flex-direction:column;">
+      <!-- Header -->
       <div class="content-card-header">
         <div class="d-flex align-items-center gap-2">
           <span class="platform-badge platform-{{ item.platform | lower | replace('/', '-') | replace(' ', '-') }}">
             {{ item.platform }}
           </span>
-          <span class="badge lumio-type-badge">
-            {% if item.content_type == 'propiedad' %}
-              <i class="bi bi-building me-1"></i>Propiedad
-            {% else %}
-              <i class="bi bi-person-badge me-1"></i>Marca
-            {% endif %}
+          <span class="text-muted" style="font-size:0.75rem;">
+            {% if item.edited_content %}<i class="bi bi-pencil-fill text-accent me-1"></i>Editado{% endif %}
           </span>
         </div>
         <div class="d-flex gap-1">
-          <button class="btn btn-icon {% if item.is_favorite %}active text-accent{% endif %}"
+          <!-- Rating buttons -->
+          <button class="btn btn-icon btn-xs {% if item.user_rating == 1 %}text-accent{% endif %}"
+                  onclick="rateContent({{ item.id }}, 1, this)" title="Me gustó">
+            <i class="bi bi-hand-thumbs-up{% if item.user_rating == 1 %}-fill{% endif %}"></i>
+          </button>
+          <button class="btn btn-icon btn-xs {% if item.user_rating == -1 %}text-danger{% endif %}"
+                  onclick="rateContent({{ item.id }}, -1, this)" title="No me gustó">
+            <i class="bi bi-hand-thumbs-down{% if item.user_rating == -1 %}-fill{% endif %}"></i>
+          </button>
+          <button class="btn btn-icon {% if item.is_favorite %}text-accent{% endif %}"
                   onclick="toggleFavorite({{ item.id }}, this)" title="Favorito">
             <i class="bi bi-star{% if item.is_favorite %}-fill{% endif %}"></i>
           </button>
-          <button class="btn btn-icon text-danger"
-                  onclick="deleteContent({{ item.id }})" title="Eliminar">
+          <button class="btn btn-icon text-danger" onclick="deleteContent({{ item.id }})" title="Eliminar">
             <i class="bi bi-trash"></i>
           </button>
         </div>
       </div>
-      <div class="content-card-body">
+
+      <!-- Content (view mode) -->
+      <div class="content-card-body flex-grow-1" id="view-{{ item.id }}">
         {% if item.topic %}
         <p class="text-accent small fw-500 mb-1">{{ item.topic }}</p>
         {% endif %}
-        <p class="content-preview">{{ item.short_preview(160) }}</p>
+        <p class="content-preview" style="white-space:pre-line;">{{ item.display_content()[:220] }}{% if item.display_content()|length > 220 %}…{% endif %}</p>
       </div>
+
+      <!-- Edit mode (hidden) -->
+      <div id="edit-{{ item.id }}" style="display:none;" class="content-card-body flex-grow-1">
+        <textarea id="textarea-{{ item.id }}" class="form-control lumio-input"
+                  rows="7" style="font-size:0.85rem;resize:vertical;">{{ item.display_content() }}</textarea>
+        <div class="d-flex gap-2 mt-2">
+          <button class="btn lumio-btn-accent btn-sm" onclick="saveEdit({{ item.id }})">
+            <i class="bi bi-check2 me-1"></i>Guardar
+          </button>
+          <button class="btn lumio-btn-ghost btn-sm" onclick="cancelEdit({{ item.id }})">
+            Cancelar
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer -->
       <div class="content-card-footer">
-        <span class="text-muted small">{{ item.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
-        <button class="btn btn-icon" title="Copiar"
-                onclick="copyText(`{{ item.content | replace('`', "'") | replace('\n', '\\n') }}`, this)">
-          <i class="bi bi-copy"></i>
-        </button>
+        <span class="text-muted small">{{ item.created_at.strftime('%d/%m/%Y') }}</span>
+        <div class="d-flex gap-2">
+          <button class="btn btn-icon" title="Editar" onclick="toggleEdit({{ item.id }})">
+            <i class="bi bi-pencil"></i>
+          </button>
+          <button class="btn btn-icon" title="Copiar"
+                  onclick="copyText(`{{ item.display_content() | replace('`', "'") | replace('\n', '\\n') }}`, this)">
+            <i class="bi bi-copy"></i>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -68,7 +118,8 @@
   <ul class="pagination justify-content-center">
     {% if contents.has_prev %}
     <li class="page-item">
-      <a class="page-link lumio-page-link" href="{{ url_for('historial', page=contents.prev_num) }}">
+      <a class="page-link lumio-page-link"
+         href="{{ url_for('historial', page=contents.prev_num, platform=platform_filter, rating=rating_filter) }}">
         <i class="bi bi-chevron-left"></i>
       </a>
     </li>
@@ -76,7 +127,8 @@
     {% for p in contents.iter_pages() %}
       {% if p %}
       <li class="page-item {% if p == contents.page %}active{% endif %}">
-        <a class="page-link lumio-page-link" href="{{ url_for('historial', page=p) }}">{{ p }}</a>
+        <a class="page-link lumio-page-link"
+           href="{{ url_for('historial', page=p, platform=platform_filter, rating=rating_filter) }}">{{ p }}</a>
       </li>
       {% else %}
       <li class="page-item disabled"><span class="page-link">…</span></li>
@@ -84,7 +136,8 @@
     {% endfor %}
     {% if contents.has_next %}
     <li class="page-item">
-      <a class="page-link lumio-page-link" href="{{ url_for('historial', page=contents.next_num) }}">
+      <a class="page-link lumio-page-link"
+         href="{{ url_for('historial', page=contents.next_num, platform=platform_filter, rating=rating_filter) }}">
         <i class="bi bi-chevron-right"></i>
       </a>
     </li>
@@ -96,10 +149,10 @@
 {% else %}
 <div class="lumio-empty-state mt-5">
   <i class="bi bi-clock-history fs-1 text-muted mb-3 d-block opacity-25"></i>
-  <h5 class="fw-600 mb-2">Todavía no hay contenido generado</h5>
-  <p class="text-muted mb-4">Empezá generando el contenido para tu primera propiedad.</p>
+  <h5 class="fw-600 mb-2">No hay contenido para mostrar</h5>
+  <p class="text-muted mb-4">Probá cambiando los filtros o generá nuevo contenido.</p>
   <a href="{{ url_for('generator.propiedad') }}" class="btn lumio-btn-accent">
-    <i class="bi bi-building me-2"></i>Generar primera propiedad
+    <i class="bi bi-building me-2"></i>Generar contenido
   </a>
 </div>
 {% endif %}
@@ -108,19 +161,68 @@
 
 {% block scripts %}
 <script>
-function deleteContent(id) {
-  if (!confirm('¿Eliminás este contenido?')) return;
-  fetch(`/contenido/${id}/delete`, {
+// ── Editor inline ─────────────────────────────────────────
+function toggleEdit(id) {
+  document.getElementById('view-' + id).style.display = 'none';
+  document.getElementById('edit-' + id).style.display = 'block';
+}
+function cancelEdit(id) {
+  document.getElementById('edit-' + id).style.display = 'none';
+  document.getElementById('view-' + id).style.display = 'block';
+}
+function saveEdit(id) {
+  const text = document.getElementById('textarea-' + id).value.trim();
+  if (!text) return;
+  fetch(`/contenido/${id}/edit`, {
     method: 'POST',
-    headers: {'X-Requested-With': 'XMLHttpRequest'}
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({content: text}),
   }).then(r => r.json()).then(data => {
     if (data.ok) {
-      const card = document.getElementById('content-card-' + id);
-      card.style.opacity = '0';
-      card.style.transition = 'opacity 0.3s';
-      setTimeout(() => card.remove(), 300);
+      const preview = document.querySelector(`#content-card-${id} .content-preview`);
+      if (preview) preview.textContent = text.slice(0, 220) + (text.length > 220 ? '…' : '');
+      cancelEdit(id);
+      showToast('Cambios guardados');
     }
   });
+}
+
+// ── Rating ────────────────────────────────────────────────
+function rateContent(id, rating, btn) {
+  fetch(`/contenido/${id}/rating`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({rating}),
+  }).then(r => r.json()).then(data => {
+    if (!data.ok) return;
+    const card = document.getElementById(`content-card-${id}`);
+    card.querySelectorAll('[onclick*="rateContent"]').forEach(b => {
+      b.classList.remove('text-accent', 'text-danger');
+      const icon = b.querySelector('i');
+      icon.className = icon.className.replace('-fill', '');
+    });
+    if (data.rating === 1) {
+      btn.classList.add('text-accent');
+      btn.querySelector('i').className = 'bi bi-hand-thumbs-up-fill';
+    } else if (data.rating === -1) {
+      btn.classList.add('text-danger');
+      btn.querySelector('i').className = 'bi bi-hand-thumbs-down-fill';
+    }
+  });
+}
+
+// ── Delete ────────────────────────────────────────────────
+function deleteContent(id) {
+  if (!confirm('¿Eliminás este contenido?')) return;
+  fetch(`/contenido/${id}/delete`, {method: 'POST'})
+    .then(r => r.json()).then(data => {
+      if (data.ok) {
+        const card = document.getElementById('content-card-' + id);
+        card.style.transition = 'opacity 0.3s';
+        card.style.opacity = '0';
+        setTimeout(() => card.remove(), 300);
+      }
+    });
 }
 </script>
 {% endblock %}

@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+{% block title %}Calendario{% endblock %}
+
+{% block head %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <h1 class="fw-700 mb-1">Calendario de publicación</h1>
+  <p class="text-muted mb-0">Agendá cuándo publicar cada post en cada plataforma</p>
+</div>
+
+<div class="lumio-cal-wrap">
+  <!-- Sidebar: scheduling form -->
+  <div class="lumio-cal-sidebar">
+    <div class="lumio-card p-3">
+      <h6 class="fw-600 mb-3"><i class="bi bi-plus-circle me-2 text-accent"></i>Agendar post</h6>
+
+      <div class="lumio-form-group mb-2">
+        <label class="form-label small fw-500">Propiedad (opcional)</label>
+        <select class="form-select lumio-input form-select-sm" id="schedProp">
+          <option value="">Sin propiedad</option>
+          {% for p in props %}
+          <option value="{{ p.id }}">{{ p.tipo }} — {{ p.ubicacion[:22] if p.ubicacion else '' }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="lumio-form-group mb-2">
+        <label class="form-label small fw-500">Plataforma</label>
+        <select class="form-select lumio-input form-select-sm" id="schedPlatform">
+          {% for plat in ['Instagram','TikTok','YouTube','LinkedIn','Facebook','WhatsApp'] %}
+          <option value="{{ plat }}">{{ plat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="lumio-form-group mb-2">
+        <label class="form-label small fw-500">Contenido (opcional)</label>
+        <select class="form-select lumio-input form-select-sm" id="schedContent">
+          <option value="">Seleccioná...</option>
+          {% for c in contents %}
+          <option value="{{ c.id }}">{{ c.platform }} — {{ c.short_preview(35) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="row g-2 mb-2">
+        <div class="col-7">
+          <label class="form-label small fw-500">Fecha</label>
+          <input type="date" class="form-control lumio-input form-control-sm" id="schedDate"
+                 value="{{ '' }}">
+        </div>
+        <div class="col-5">
+          <label class="form-label small fw-500">Hora</label>
+          <input type="time" class="form-control lumio-input form-control-sm" id="schedTime" value="09:00">
+        </div>
+      </div>
+
+      <div class="lumio-form-group mb-2">
+        <label class="form-label small fw-500">Notas</label>
+        <textarea class="form-control lumio-input form-control-sm" id="schedNotes" rows="2"
+                  placeholder="Ej: usar foto del living..."></textarea>
+      </div>
+
+      <div class="lumio-form-group mb-3">
+        <label class="form-label small fw-500">Color</label>
+        <div class="d-flex gap-2 mt-1">
+          {% for color in ['#F5A623','#E1306C','#0077B5','#22C55E','#3B82F6','#8B5CF6'] %}
+          <div class="color-dot {% if loop.first %}selected{% endif %}"
+               style="background:{{ color }};" data-color="{{ color }}"
+               onclick="selectColor(this)"></div>
+          {% endfor %}
+        </div>
+        <input type="hidden" id="schedColor" value="#F5A623">
+      </div>
+
+      <button class="btn lumio-btn-accent btn-sm w-100" onclick="schedulePost()">
+        <i class="bi bi-calendar-plus me-1"></i>Agendar
+      </button>
+    </div>
+
+    <!-- Platform legend -->
+    <div class="lumio-card p-3 mt-3">
+      <h6 class="fw-600 mb-2 small">Colores por plataforma</h6>
+      {% for plat, color in [('Instagram','#E1306C'),('TikTok','#333'),('YouTube','#FF0000'),('LinkedIn','#0077B5'),('Facebook','#1877F2'),('WhatsApp','#25D366')] %}
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <div style="width:12px;height:12px;border-radius:3px;background:{{ color }};flex-shrink:0;"></div>
+        <span class="small text-muted">{{ plat }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Calendar -->
+  <div class="lumio-cal-main">
+    <div id="fullCalendar"></div>
+  </div>
+</div>
+
+<!-- Event detail modal -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content" style="background:var(--bg-card);border:1px solid var(--border);">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title fw-600" id="modalPlatform"></h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body pt-2">
+        <p class="text-muted small" id="modalNotes"></p>
+        <p class="text-muted small mb-0" id="modalDateTime"></p>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button class="btn btn-sm text-danger" onclick="deleteEvent()">
+          <i class="bi bi-trash me-1"></i>Eliminar
+        </button>
+        <button class="btn btn-sm lumio-btn-ghost" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+<script>
+const EVENTS_DATA = {{ events_json | safe }};
+let calendar;
+let activeEventId = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  calendar = new FullCalendar.Calendar(document.getElementById('fullCalendar'), {
+    initialView: 'dayGridMonth',
+    locale: 'es',
+    height: 'auto',
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'dayGridMonth,timeGridWeek'
+    },
+    events: EVENTS_DATA,
+    eventClick: info => {
+      activeEventId = info.event.id;
+      document.getElementById('modalPlatform').textContent = info.event.extendedProps.platform || info.event.title;
+      document.getElementById('modalNotes').textContent = info.event.extendedProps.notes || 'Sin notas';
+      document.getElementById('modalDateTime').textContent = info.event.start ? info.event.start.toLocaleString('es-AR') : '';
+      new bootstrap.Modal(document.getElementById('eventModal')).show();
+    },
+    themeSystem: 'bootstrap5',
+  });
+  calendar.render();
+
+  // Set today as default date
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('schedDate').value = today;
+});
+
+function selectColor(dot) {
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+  dot.classList.add('selected');
+  document.getElementById('schedColor').value = dot.dataset.color;
+}
+
+function schedulePost() {
+  const date = document.getElementById('schedDate').value;
+  const platform = document.getElementById('schedPlatform').value;
+  if (!date || !platform) { showToast('Completá la fecha y la plataforma.', 'warning'); return; }
+
+  const payload = {
+    property_id: document.getElementById('schedProp').value || null,
+    content_id: document.getElementById('schedContent').value || null,
+    platform,
+    date,
+    time: document.getElementById('schedTime').value,
+    notes: document.getElementById('schedNotes').value,
+    color: document.getElementById('schedColor').value,
+  };
+
+  fetch('/calendario/agendar', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload),
+  }).then(r => r.json()).then(data => {
+    if (data.ok) {
+      calendar.addEvent({
+        id: data.id,
+        title: `${platform}`,
+        start: `${date}T${payload.time}`,
+        color: payload.color,
+        extendedProps: { platform, notes: payload.notes, content_id: payload.content_id }
+      });
+      document.getElementById('schedNotes').value = '';
+      showToast('Post agendado');
+    }
+  });
+}
+
+function deleteEvent() {
+  if (!activeEventId || !confirm('¿Eliminás este evento?')) return;
+  fetch(`/calendario/post/${activeEventId}/delete`, {method:'POST'})
+    .then(r => r.json()).then(data => {
+      if (data.ok) {
+        const ev = calendar.getEventById(activeEventId);
+        if (ev) ev.remove();
+        bootstrap.Modal.getInstance(document.getElementById('eventModal')).hide();
+        showToast('Evento eliminado');
+      }
+    });
+}
+</script>
+{% endblock %}

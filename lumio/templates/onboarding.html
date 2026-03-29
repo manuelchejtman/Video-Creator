@@ -1,0 +1,715 @@
+{% extends 'base.html' %}
+{% block title %}Bienvenido a Lumio{% endblock %}
+
+{% block head %}
+<style>
+  /* ── Onboarding-specific overrides ─────────────────────── */
+  .onboarding-wrap {
+    min-height: calc(100vh - 130px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 2.5rem 1rem 4rem;
+  }
+
+  .onboarding-shell {
+    width: 100%;
+    max-width: 680px;
+  }
+
+  /* Step progress indicator */
+  .step-progress {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 2.5rem;
+  }
+
+  .step-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .step-circle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--bg-card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    transition: all 0.3s ease;
+  }
+
+  .step-circle.active {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #0A0F1E;
+    box-shadow: 0 0 0 4px rgba(245, 166, 35, 0.2);
+  }
+
+  .step-circle.done {
+    border-color: var(--accent);
+    background: rgba(245, 166, 35, 0.15);
+    color: var(--accent);
+  }
+
+  .step-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .step-label.active { color: var(--accent); }
+  .step-label.done   { color: var(--text-muted); }
+
+  .step-connector {
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+    margin: 0 8px;
+    margin-bottom: 22px; /* align with circles */
+    max-width: 80px;
+    transition: background 0.3s ease;
+  }
+
+  .step-connector.done { background: var(--accent); }
+
+  /* Card */
+  .onboarding-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2.5rem;
+  }
+
+  .onboarding-step-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(245, 166, 35, 0.12);
+    border: 1px solid rgba(245, 166, 35, 0.25);
+    border-radius: 100px;
+    padding: 0.25rem 0.85rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  .onboarding-card h2 {
+    font-size: 1.55rem;
+    margin-bottom: 0.4rem;
+  }
+
+  /* Radio pill group */
+  .lumio-radio-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+  }
+
+  .lumio-radio-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: var(--bg-card-2);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+
+  .lumio-radio-option input[type="radio"] { display: none; }
+
+  .lumio-radio-option:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .lumio-radio-option.selected {
+    border-color: var(--accent);
+    background: rgba(245, 166, 35, 0.12);
+    color: var(--accent);
+  }
+
+  /* Logo upload area */
+  .logo-drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    background: var(--bg-card-2);
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .logo-drop-zone:hover,
+  .logo-drop-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(245, 166, 35, 0.05);
+  }
+
+  .logo-preview-img {
+    max-height: 100px;
+    max-width: 200px;
+    object-fit: contain;
+    border-radius: 10px;
+    background: var(--bg-card-2);
+    padding: 0.5rem;
+  }
+
+  /* Color picker swatch */
+  .color-swatch-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.65rem 0.85rem;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .color-swatch-wrap:hover { border-color: var(--accent); }
+
+  .color-swatch-wrap input[type="color"] {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: none;
+    padding: 0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .color-hex-display {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text);
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.05em;
+  }
+
+  /* Celebration step */
+  .celebration-icon {
+    font-size: 4rem;
+    line-height: 1;
+    margin-bottom: 1rem;
+    animation: bounceIn 0.6s ease;
+  }
+
+  @keyframes bounceIn {
+    0%   { transform: scale(0.3); opacity: 0; }
+    50%  { transform: scale(1.1); }
+    70%  { transform: scale(0.95); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .config-summary-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--bg-card-2);
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.6rem;
+    border: 1px solid var(--border);
+  }
+
+  .config-summary-item .summary-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(245, 166, 35, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .lumio-btn-accent-lg {
+    background: var(--accent);
+    color: #0A0F1E;
+    border: none;
+    border-radius: 100px;
+    padding: 0.9rem 2.5rem;
+    font-weight: 700;
+    font-size: 1.05rem;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+  }
+
+  .lumio-btn-accent-lg:hover {
+    background: #ffb83f;
+    color: #0A0F1E;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(245, 166, 35, 0.35);
+  }
+
+  /* Confetti dots decoration */
+  .confetti-bg {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .confetti-bg::before {
+    content: '';
+    position: absolute;
+    top: -20px; right: -20px;
+    width: 160px; height: 160px;
+    background: radial-gradient(circle, rgba(245,166,35,0.08) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+</style>
+{% endblock %}
+
+{% block main_class %}p-0{% endblock %}
+
+{% block content %}
+<div class="onboarding-wrap">
+  <div class="onboarding-shell">
+
+    <!-- ── Step Progress ──────────────────────────────────── -->
+    <div class="step-progress">
+
+      <div class="step-node">
+        <div class="step-circle {% if step == '1' %}active{% elif step in ('2','3') %}done{% endif %}">
+          {% if step in ('2','3') %}
+            <i class="bi bi-check2"></i>
+          {% else %}
+            1
+          {% endif %}
+        </div>
+        <span class="step-label {% if step == '1' %}active{% endif %}">Perfil de voz</span>
+      </div>
+
+      <div class="step-connector {% if step in ('2','3') %}done{% endif %}"></div>
+
+      <div class="step-node">
+        <div class="step-circle {% if step == '2' %}active{% elif step == '3' %}done{% endif %}">
+          {% if step == '3' %}
+            <i class="bi bi-check2"></i>
+          {% else %}
+            2
+          {% endif %}
+        </div>
+        <span class="step-label {% if step == '2' %}active{% endif %}">Tu marca</span>
+      </div>
+
+      <div class="step-connector {% if step == '3' %}done{% endif %}"></div>
+
+      <div class="step-node">
+        <div class="step-circle {% if step == '3' %}active{% endif %}">3</div>
+        <span class="step-label {% if step == '3' %}active{% endif %}">¡Listo!</span>
+      </div>
+
+    </div>
+    <!-- /step progress -->
+
+    <!-- ══════════════════════════════════════════════════════
+         STEP 1 — Perfil de voz
+    ═══════════════════════════════════════════════════════ -->
+    {% if step == '1' %}
+    <div class="onboarding-card">
+      <div class="onboarding-step-tag">
+        <i class="bi bi-mic"></i> Paso 1 de 3
+      </div>
+      <h2 class="fw-700">Tu perfil de voz</h2>
+      <p class="text-muted mb-4">
+        Estas respuestas le permiten a Lumio generar contenido que suena <strong class="text-accent">exactamente como vos</strong>.
+        Son los datos esenciales — tarda menos de 3 minutos.
+      </p>
+
+      <form method="POST" action="{{ url_for('onboarding') }}" id="step1Form">
+        <input type="hidden" name="action" value="perfil">
+        <input type="hidden" name="step" value="1">
+
+        <div class="row g-3">
+
+          {% set essential_campos = ['nombre_agencia','ciudad_principal','zona_especialidad','tipo_propiedades','tono','plataforma_principal','cliente_ideal'] %}
+          {% set essential_preguntas = preguntas | selectattr('campo', 'in', essential_campos) | list %}
+          {% for p in essential_preguntas %}
+
+          <div class="col-{% if p.tipo == 'textarea' %}12{% elif p.campo in ('tono','plataforma_principal') %}12{% else %}6{% endif %}">
+            <div class="lumio-form-group">
+              <label class="form-label fw-600" for="f_{{ p.campo }}">
+                {{ p.pregunta }}
+                {% if p.requerido %}<span class="text-accent ms-1">*</span>{% endif %}
+              </label>
+
+              {% set current_val = (profile | attr(p.campo)) if profile else '' %}
+
+              {% if p.tipo == 'text' %}
+                <input type="text"
+                       id="f_{{ p.campo }}"
+                       name="{{ p.campo }}"
+                       class="form-control lumio-input"
+                       value="{{ current_val or '' }}"
+                       placeholder="{{ p.placeholder or '' }}"
+                       {% if p.requerido %}required{% endif %}>
+
+              {% elif p.tipo == 'textarea' %}
+                <textarea id="f_{{ p.campo }}"
+                          name="{{ p.campo }}"
+                          class="form-control lumio-input"
+                          rows="3"
+                          placeholder="{{ p.placeholder or '' }}"
+                          {% if p.requerido %}required{% endif %}>{{ current_val or '' }}</textarea>
+
+              {% elif p.tipo == 'select' %}
+                <select id="f_{{ p.campo }}"
+                        name="{{ p.campo }}"
+                        class="form-select lumio-input"
+                        {% if p.requerido %}required{% endif %}>
+                  <option value="">Seleccioná una opción</option>
+                  {% for opt in p.opciones %}
+                  <option value="{{ opt }}" {% if current_val == opt %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+
+              {% elif p.tipo == 'radio' %}
+                <div class="lumio-radio-group">
+                  {% for opt in p.opciones %}
+                  <label class="lumio-radio-option {% if current_val == opt %}selected{% endif %}">
+                    <input type="radio" name="{{ p.campo }}" value="{{ opt }}"
+                           {% if current_val == opt %}checked{% endif %}
+                           onchange="syncRadioSelected(this)">
+                    {{ opt }}
+                  </label>
+                  {% endfor %}
+                </div>
+
+              {% endif %}
+            </div>
+          </div>
+
+          {% endfor %}
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top" style="border-color: var(--border) !important;">
+          <span class="text-muted small">
+            <i class="bi bi-lock me-1"></i>Tus datos son privados y solo se usan para personalizar tu contenido.
+          </span>
+          <button type="submit" class="btn lumio-btn-accent px-4">
+            Siguiente <i class="bi bi-arrow-right ms-2"></i>
+          </button>
+        </div>
+
+      </form>
+    </div>
+    {% endif %}
+    <!-- /step 1 -->
+
+
+    <!-- ══════════════════════════════════════════════════════
+         STEP 2 — Tu marca
+    ═══════════════════════════════════════════════════════ -->
+    {% if step == '2' %}
+    <div class="onboarding-card">
+      <div class="onboarding-step-tag">
+        <i class="bi bi-palette"></i> Paso 2 de 3
+      </div>
+      <h2 class="fw-700">Identidad de marca</h2>
+      <p class="text-muted mb-4">
+        Subí tu logo y elegí tus colores. Lumio los va a usar en todas las imágenes y materiales visuales que genere.
+      </p>
+
+      <form method="POST"
+            action="{{ url_for('onboarding') }}"
+            id="step2Form"
+            enctype="multipart/form-data">
+        <input type="hidden" name="action" value="logo">
+        <input type="hidden" name="step" value="2">
+
+        <!-- Logo upload -->
+        <div class="mb-4">
+          <label class="form-label fw-600 mb-2">
+            <i class="bi bi-image me-1 text-accent"></i>Logo de tu agencia
+          </label>
+          <p class="text-muted small mb-3">PNG o SVG con fondo transparente para mejores resultados.</p>
+
+          <div class="logo-drop-zone" id="logoDropZone" onclick="document.getElementById('logoFileInput').click()">
+            <div id="logoPlaceholder">
+              <i class="bi bi-cloud-upload fs-2 text-muted mb-2 d-block"></i>
+              <p class="fw-600 mb-1">Arrastrá tu logo acá</p>
+              <p class="text-muted small mb-0">o hacé clic para seleccionar un archivo</p>
+              <p class="text-muted" style="font-size:0.72rem;">PNG, JPG, SVG, WEBP — máx. 5 MB</p>
+            </div>
+            <div id="logoPreviewWrap" style="display:none;">
+              <img id="logoPreview" alt="Vista previa del logo" class="logo-preview-img mb-2">
+              <p class="text-muted small mb-0" id="logoFileName"></p>
+              <button type="button" class="btn btn-sm lumio-btn-ghost mt-2"
+                      onclick="event.stopPropagation(); clearLogo()">
+                <i class="bi bi-x me-1"></i>Cambiar
+              </button>
+            </div>
+          </div>
+
+          <input type="file"
+                 id="logoFileInput"
+                 name="logo"
+                 accept=".png,.jpg,.jpeg,.webp,.svg"
+                 class="d-none"
+                 onchange="handleLogoSelect(this)">
+        </div>
+
+        <!-- Color pickers -->
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6">
+            <label class="form-label fw-600 mb-2">
+              <i class="bi bi-circle-fill me-1 text-accent"></i>Color primario
+            </label>
+            <label class="color-swatch-wrap" for="color_primario">
+              <input type="color"
+                     id="color_primario"
+                     name="color_primario"
+                     value="{{ (profile.color_primario if profile and profile.color_primario) or '#F5A623' }}"
+                     oninput="updateHexDisplay('color_primario','hex_primario')">
+              <div>
+                <div class="color-hex-display" id="hex_primario">
+                  {{ (profile.color_primario if profile and profile.color_primario) or '#F5A623' }}
+                </div>
+                <div class="text-muted" style="font-size:0.72rem;">Botones, destacados</div>
+              </div>
+            </label>
+          </div>
+
+          <div class="col-sm-6">
+            <label class="form-label fw-600 mb-2">
+              <i class="bi bi-circle me-1"></i>Color secundario
+            </label>
+            <label class="color-swatch-wrap" for="color_secundario">
+              <input type="color"
+                     id="color_secundario"
+                     name="color_secundario"
+                     value="{{ (profile.color_secundario if profile and profile.color_secundario) or '#0A0F1E' }}"
+                     oninput="updateHexDisplay('color_secundario','hex_secundario')">
+              <div>
+                <div class="color-hex-display" id="hex_secundario">
+                  {{ (profile.color_secundario if profile and profile.color_secundario) or '#0A0F1E' }}
+                </div>
+                <div class="text-muted" style="font-size:0.72rem;">Fondos, textos</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top" style="border-color: var(--border) !important;">
+          <span class="text-muted small">
+            Podés cambiarlo en cualquier momento desde tu perfil.
+          </span>
+          <div class="d-flex gap-2">
+            <button type="submit" name="skip" value="1" class="btn lumio-btn-ghost px-4">
+              Omitir
+            </button>
+            <button type="submit" class="btn lumio-btn-accent px-4">
+              Siguiente <i class="bi bi-arrow-right ms-2"></i>
+            </button>
+          </div>
+        </div>
+
+      </form>
+    </div>
+    {% endif %}
+    <!-- /step 2 -->
+
+
+    <!-- ══════════════════════════════════════════════════════
+         STEP 3 — ¡Listo!
+    ═══════════════════════════════════════════════════════ -->
+    {% if step == '3' %}
+    <div class="onboarding-card confetti-bg text-center">
+      <div class="celebration-icon">🎉</div>
+      <div class="onboarding-step-tag mx-auto mb-3">
+        <i class="bi bi-check-circle-fill"></i> Configuración completa
+      </div>
+      <h2 class="fw-700 mb-2">¡Todo listo, {{ current_user.name.split()[0] }}!</h2>
+      <p class="text-muted mb-4" style="max-width:440px;margin-inline:auto;">
+        Tu perfil de voz y tu marca están configurados. Lumio ya sabe cómo hablar como vos.
+        Es hora de generar contenido que convierte.
+      </p>
+
+      <!-- Summary -->
+      <div class="text-start mb-4">
+        {% if profile and profile.nombre_agencia %}
+        <div class="config-summary-item">
+          <div class="summary-icon"><i class="bi bi-building"></i></div>
+          <div>
+            <div class="fw-600 small">Agencia</div>
+            <div class="text-muted small">{{ profile.nombre_agencia }}</div>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if profile and profile.ciudad_principal %}
+        <div class="config-summary-item">
+          <div class="summary-icon"><i class="bi bi-geo-alt"></i></div>
+          <div>
+            <div class="fw-600 small">Ciudad principal</div>
+            <div class="text-muted small">{{ profile.ciudad_principal }}{% if profile.zona_especialidad %} · {{ profile.zona_especialidad }}{% endif %}</div>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if profile and profile.tono %}
+        <div class="config-summary-item">
+          <div class="summary-icon"><i class="bi bi-chat-heart"></i></div>
+          <div>
+            <div class="fw-600 small">Tono de comunicación</div>
+            <div class="text-muted small">{{ profile.tono }}</div>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if profile and profile.plataforma_principal %}
+        <div class="config-summary-item">
+          <div class="summary-icon"><i class="bi bi-phone"></i></div>
+          <div>
+            <div class="fw-600 small">Plataforma principal</div>
+            <div class="text-muted small">{{ profile.plataforma_principal }}</div>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if current_user.logo_path %}
+        <div class="config-summary-item">
+          <div class="summary-icon"><i class="bi bi-image"></i></div>
+          <div>
+            <div class="fw-600 small">Logo de agencia</div>
+            <div class="text-muted small">Subido correctamente ✓</div>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="config-summary-item">
+          <div class="summary-icon"><i class="bi bi-palette"></i></div>
+          <div>
+            <div class="fw-600 small">Colores de marca</div>
+            <div class="d-flex align-items-center gap-2 mt-1">
+              <span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:{{ (profile.color_primario if profile and profile.color_primario) or '#F5A623' }};border:1px solid var(--border);"></span>
+              <span class="text-muted small">{{ (profile.color_primario if profile and profile.color_primario) or '#F5A623' }}</span>
+              <span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:{{ (profile.color_secundario if profile and profile.color_secundario) or '#0A0F1E' }};border:1px solid var(--border);"></span>
+              <span class="text-muted small">{{ (profile.color_secundario if profile and profile.color_secundario) or '#0A0F1E' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CTA -->
+      <form method="POST" action="{{ url_for('onboarding') }}">
+        <input type="hidden" name="action" value="finish">
+        <input type="hidden" name="step" value="3">
+        <button type="submit" class="lumio-btn-accent-lg w-100 justify-content-center mb-3">
+          <i class="bi bi-stars"></i>
+          ¡Empezar a generar contenido!
+        </button>
+      </form>
+
+      <p class="text-muted" style="font-size:0.8rem;">
+        Podés editar todo desde
+        <a href="{{ url_for('perfil') }}" class="text-accent">tu perfil de voz</a>
+        en cualquier momento.
+      </p>
+    </div>
+    {% endif %}
+    <!-- /step 3 -->
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ── Radio pill selection ─────────────────────────────────── */
+function syncRadioSelected(input) {
+  const group = input.closest('.lumio-radio-group');
+  group.querySelectorAll('.lumio-radio-option').forEach(el => el.classList.remove('selected'));
+  input.closest('.lumio-radio-option').classList.add('selected');
+}
+
+/* ── Logo upload ──────────────────────────────────────────── */
+function handleLogoSelect(input) {
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('logoPreview').src = e.target.result;
+    document.getElementById('logoFileName').textContent = file.name;
+    document.getElementById('logoPlaceholder').style.display = 'none';
+    document.getElementById('logoPreviewWrap').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearLogo() {
+  document.getElementById('logoFileInput').value = '';
+  document.getElementById('logoPlaceholder').style.display = 'block';
+  document.getElementById('logoPreviewWrap').style.display = 'none';
+}
+
+/* ── Drag-and-drop on logo zone ───────────────────────────── */
+(function() {
+  const zone = document.getElementById('logoDropZone');
+  if (!zone) return;
+
+  zone.addEventListener('dragover', e => {
+    e.preventDefault();
+    zone.classList.add('dragover');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const input = document.getElementById('logoFileInput');
+    // Assign via DataTransfer
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    handleLogoSelect(input);
+  });
+})();
+
+/* ── Color pickers ────────────────────────────────────────── */
+function updateHexDisplay(inputId, displayId) {
+  const val = document.getElementById(inputId).value;
+  document.getElementById(displayId).textContent = val.toUpperCase();
+}
+
+/* Init hex displays on load */
+document.addEventListener('DOMContentLoaded', () => {
+  ['color_primario','color_secundario'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const displayId = id === 'color_primario' ? 'hex_primario' : 'hex_secundario';
+    updateHexDisplay(id, displayId);
+  });
+});
+</script>
+{% endblock %}

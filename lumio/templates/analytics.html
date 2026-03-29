@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block title %}Analytics{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h1 class="fw-700 mb-1">Analytics</h1>
+  <p class="text-muted mb-0">Tu actividad en Lumio</p>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="lumio-card text-center py-3">
+      <div class="lumio-stat-big">{{ total_contenido }}</div>
+      <div class="text-muted small mt-1">Contenidos generados</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="lumio-card text-center py-3">
+      <div class="lumio-stat-big">{{ total_props }}</div>
+      <div class="text-muted small mt-1">Propiedades cargadas</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="lumio-card text-center py-3">
+      <div class="lumio-stat-big text-success">{{ liked }}</div>
+      <div class="text-muted small mt-1">Con 👍 me gustó</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="lumio-card text-center py-3">
+      <div class="lumio-stat-big">{{ favorites }}</div>
+      <div class="text-muted small mt-1">Favoritos guardados</div>
+    </div>
+  </div>
+</div>
+
+{% if total_contenido > 0 %}
+<div class="row g-4">
+  <!-- Content by platform -->
+  <div class="col-lg-8">
+    <div class="lumio-card p-4">
+      <h5 class="fw-600 mb-3">Contenido por plataforma</h5>
+      <canvas id="chartPlatform" height="80"></canvas>
+    </div>
+  </div>
+
+  <!-- Top platform highlight -->
+  <div class="col-lg-4">
+    <div class="lumio-card p-4 h-100 d-flex flex-column justify-content-center text-center">
+      {% set top_plat = by_platform | dictsort(by='value') | reverse | first %}
+      <i class="bi bi-trophy-fill text-accent fs-1 mb-2"></i>
+      <h6 class="text-muted mb-1">Tu plataforma más activa</h6>
+      <div class="fw-700 fs-4">{{ top_plat[0] }}</div>
+      <div class="text-muted small">{{ top_plat[1] }} contenidos</div>
+    </div>
+  </div>
+
+  <!-- By type -->
+  <div class="col-md-6">
+    <div class="lumio-card p-4">
+      <h5 class="fw-600 mb-3">Tipo de contenido</h5>
+      <canvas id="chartType" height="160"></canvas>
+    </div>
+  </div>
+
+  <!-- Property status -->
+  <div class="col-md-6">
+    <div class="lumio-card p-4">
+      <h5 class="fw-600 mb-3">Estado de propiedades</h5>
+      <canvas id="chartStatus" height="160"></canvas>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div class="lumio-empty-state mt-5">
+  <i class="bi bi-bar-chart fs-1 text-muted mb-3 d-block opacity-25"></i>
+  <h5 class="fw-600 mb-2">Todavía no hay datos</h5>
+  <p class="text-muted mb-4">Generá contenido para ver tus analytics acá.</p>
+  <a href="{{ url_for('generator.propiedad') }}" class="btn lumio-btn-accent">Generar contenido</a>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+{% if total_contenido > 0 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+Chart.defaults.color = '#7A8499';
+Chart.defaults.borderColor = '#1e2a42';
+
+const byPlatform = {{ by_platform | tojson }};
+const byType     = {{ by_type | tojson }};
+const byStatus   = {{ by_status | tojson }};
+
+// Platform bar chart
+new Chart(document.getElementById('chartPlatform'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(byPlatform),
+    datasets: [{
+      label: 'Contenidos',
+      data: Object.values(byPlatform),
+      backgroundColor: '#F5A623',
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#1e2a42' } },
+      y: { grid: { color: '#1e2a42' }, ticks: { stepSize: 1 } }
+    }
+  }
+});
+
+// Type doughnut
+new Chart(document.getElementById('chartType'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Propiedad', 'Marca personal'],
+    datasets: [{
+      data: [byType.propiedad || 0, byType.marca_personal || 0],
+      backgroundColor: ['#F5A623', '#3B82F6'],
+      borderWidth: 0,
+    }]
+  },
+  options: { plugins: { legend: { position: 'bottom' } }, cutout: '65%' }
+});
+
+// Status doughnut
+new Chart(document.getElementById('chartStatus'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Activas', 'Vendidas', 'Pausadas', 'Negociación'],
+    datasets: [{
+      data: [byStatus.activa||0, byStatus.vendida||0, byStatus.pausada||0, byStatus.en_negociacion||0],
+      backgroundColor: ['#22C55E', '#F5A623', '#6B7280', '#FB923C'],
+      borderWidth: 0,
+    }]
+  },
+  options: { plugins: { legend: { position: 'bottom' } }, cutout: '65%' }
+});
+</script>
+{% endif %}
+{% endblock %}
