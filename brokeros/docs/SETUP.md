@@ -1,201 +1,336 @@
-# BrokerOS — Setup y Pruebas
+# BrokerOS — Guía de Setup y Checklist de Pruebas
 
-## 1. Requisitos
+## Prerrequisitos
 
-- Node.js 18+
-- Cuenta en [Supabase](https://supabase.com) (plan free sirve)
-- Git
+- **Node.js** 18 o superior (`node --version`)
+- **npm** 9 o superior (viene con Node.js 18)
+- **Cuenta en Supabase** (gratuita en https://supabase.com)
+- Git (opcional pero recomendado)
 
 ---
 
-## 2. Setup local
+## 1. Setup local
+
+### 1.1 Clonar o copiar el proyecto
 
 ```bash
-# 1. Clonar el repo
-git clone <url-del-repo>
+# Si usás git
+git clone <url-del-repo> brokeros
 cd brokeros
 
-# 2. Instalar dependencias
-npm install
-
-# 3. Crear el archivo de variables de entorno
-cp .env.example .env.local
-# Editar .env.local con tus credenciales de Supabase
+# O simplemente navegá a la carpeta del proyecto
+cd /ruta/al/proyecto/brokeros
 ```
 
-### Variables en `.env.local`
+### 1.2 Instalar dependencias
+
+```bash
+npm install
+```
+
+### 1.3 Configurar variables de entorno
+
+Copiá el archivo de ejemplo y completá con tus credenciales de Supabase:
+
+```bash
+cp .env.example .env.local
+```
+
+Editá `.env.local`:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIs...
+NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=tu-anon-key-publica
 ```
 
-Se consiguen en: Supabase → tu proyecto → Settings → API
+**Dónde encontrar estas credenciales:**
+1. Ingresá a https://supabase.com/dashboard
+2. Seleccioná tu proyecto
+3. Ir a **Settings > API**
+4. Copiá `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
+5. Copiá `anon public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
----
-
-## 3. Setup de base de datos
-
-### Opción A: bootstrap.sql (recomendada)
-
-1. Ir a Supabase → SQL Editor
-2. Pegar el contenido de `supabase/bootstrap.sql`
-3. Ejecutar
-
-**Es idempotente** — se puede ejecutar N veces sin errores y sin borrar datos.
-
-### Opción B: full_setup.sql (documentada)
-
-Mismo que bootstrap pero con comentarios explicando cada sección. Usar si querés entender qué hace cada bloque.
-
-### Error común: `CREATE POLICY IF NOT EXISTS`
-
-Supabase (Postgres 14) **NO soporta** esta sintaxis. Los SQL usan `DROP POLICY IF EXISTS` + `CREATE POLICY` para evitar este error.
-
----
-
-## 4. Correr el proyecto
+### 1.4 Ejecutar en desarrollo
 
 ```bash
 npm run dev
-# Abre http://localhost:3000
 ```
 
----
-
-## 5. Checklist de pruebas
-
-### Setup mínimo
-
-- [ ] `npm run dev` corre sin errores en consola
-- [ ] `http://localhost:3000` redirige o muestra alguna página
-
-### Rutas accesibles (deben cargar sin error 500)
-
-- [ ] `/today` — Panel de hoy (puede mostrar estado vacío)
-- [ ] `/alliances` — Lista de alianzas
-- [ ] `/intelligence` — Inteligencia de mercado
-- [ ] `/intake` — Intake de leads + Panel ICP
-- [ ] `/messages` — Mensajes
-- [ ] `/calendar` — Calendario
-- [ ] `/metrics` — Métricas
-
-### ICP activo
-
-1. Ir a `/intake`
-2. En el panel **"Perfil ICP activo"** → hacer click en **"Crear nuevo perfil ICP"**
-3. Completar: nombre, ticket mínimo (ej: 350000), barrios (ej: Palermo, Recoleta)
-4. Guardar → el perfil aparece en la lista
-5. Hacer click en **"Activar como ICP"**
-6. Verificar que aparece el banner azul con el ICP activo
-
-### Recalcular scores de alianzas
-
-1. Tener al menos una alianza en la tabla `alliances`
-2. Ir a `/alliances`
-3. Hacer click en **"Recalcular scores"**
-4. Los scores se actualizan según el ICP activo
+La app estará disponible en http://localhost:3000
 
 ---
 
-## 6. Scoring — cómo funciona
+## 2. Setup de base de datos (Supabase)
 
-### Alliance score (0–100)
+### 2.1 Ejecutar el SQL de bootstrap
 
-| Criterio | Puntos |
-|----------|--------|
-| `min_ticket_usd` ≥ ICP ticket | 40 |
-| `min_ticket_usd` ≥ ICP ticket × 0.7 | 20 |
-| Overlap de barrios con ICP | 0–40 |
-| Status `active` | 20 |
-| Status `prospect` | 10 |
+1. Ingresá a tu proyecto en https://supabase.com/dashboard
+2. Ir a **SQL Editor** (ícono de terminal en el sidebar)
+3. Crear un nuevo query
+4. Copiar y pegar el contenido de `supabase/bootstrap.sql`
+5. Hacer click en **Run** (o Ctrl+Enter)
 
-### Buyer score (0–100)
+El script es **idempotente**: podés ejecutarlo múltiples veces sin errores ni duplicados.
 
-| Criterio | Puntos |
-|----------|--------|
-| `max_budget_usd` ≥ ICP ticket | 50 |
-| `max_budget_usd` ≥ ICP ticket × 0.8 | 25 |
-| Barrios preferidos overlappan ICP | 30 |
-| Status `active` | 20 |
+### 2.2 Verificar las tablas
 
-### Owner score (0–100)
+Después de ejecutar el SQL, ir a **Table Editor** y verificar que existen:
 
-| Criterio | Puntos |
-|----------|--------|
-| `property_price_usd` ≥ ICP ticket | 50 |
-| `property_price_usd` ≥ ICP ticket × 0.8 | 25 |
-| `property_neighborhood` en barrios ICP | 30 |
-| Status `active` | 20 |
+- `organizations`
+- `users_profile`
+- `agent_profiles`
+- `alliances`
+- `buyers`
+- `owners`
+- `intelligence_items`
+- `messages`
+- `calendar_events`
+- `metrics`
+- `intake_leads`
 
-**Fallback sin ICP activo:** `min_ticket_usd = 300.000 USD`
+### 2.3 Deshabilitar RLS para desarrollo rápido (opcional)
 
----
-
-## 7. Agregar datos de prueba
+Si querés probar sin configurar `app.org_id`, podés deshabilitar RLS temporalmente:
 
 ```sql
--- Alianza de ejemplo
-INSERT INTO alliances (org_id, name, type, status, min_ticket_usd, neighborhoods, score)
-SELECT id, 'Inmobiliaria XYZ', 'broker', 'active', 400000, '["Palermo", "Belgrano"]'::jsonb, 0
-FROM organizations LIMIT 1;
+-- SOLO PARA DESARROLLO LOCAL
+ALTER TABLE agent_profiles DISABLE ROW LEVEL SECURITY;
+ALTER TABLE alliances DISABLE ROW LEVEL SECURITY;
+ALTER TABLE intake_leads DISABLE ROW LEVEL SECURITY;
+-- Repetir para cada tabla según necesites
+```
 
--- Lead de ejemplo
-INSERT INTO intake_leads (org_id, name, source, budget_usd, neighborhood, status)
-SELECT id, 'Juan Pérez', 'referido', 350000, 'Palermo', 'new'
-FROM organizations LIMIT 1;
+**Importante:** No deshabilites RLS en producción.
 
--- Evento de ejemplo
-INSERT INTO calendar_events (org_id, title, start_at, event_type)
-SELECT id, 'Visita propiedad Palermo', NOW() + INTERVAL '2 hours', 'visita'
-FROM organizations LIMIT 1;
+---
+
+## 3. Checklist de pruebas por ruta
+
+### /today — Panel de hoy
+
+- [ ] La página carga sin errores (muestra "Sin eventos" si la DB está vacía)
+- [ ] Los 4 stat cards se muestran: Eventos, Mensajes, Leads, Métricas
+- [ ] Si hay datos en Supabase, aparecen en las secciones correspondientes
+- [ ] Las fechas se muestran en español (formato "jueves 2 de abril 2026")
+
+### /alliances — Alianzas
+
+- [ ] La página carga la lista de alianzas (o empty state si no hay datos)
+- [ ] Los score badges se muestran en verde (≥70), amarillo (40-69) o rojo (<40)
+- [ ] El botón "Recalcular scores" funciona y muestra feedback
+- [ ] Las cards muestran nombre, tipo, contacto, barrios y ticket mínimo
+- [ ] Los pros/contras se muestran cuando existen
+
+### /intelligence — Inteligencia de mercado
+
+- [ ] La lista de items carga correctamente
+- [ ] Las categorías se muestran como filtros/badges en la parte superior
+- [ ] Cada card muestra título, contenido (truncado a 3 líneas), fuente y tags
+- [ ] El empty state se muestra cuando no hay datos
+
+### /intake — Intake de leads
+
+- [ ] El panel ICP muestra el perfil activo con sus datos
+- [ ] El botón "Activar como ICP" cambia el perfil activo (test con múltiples perfiles)
+- [ ] El formulario de nuevo perfil ICP permite crear perfiles con barrios y tipos
+- [ ] El formulario de nuevo lead registra correctamente en la tabla `intake_leads`
+- [ ] La lista de leads muestra los registros con estado coloreado
+- [ ] Los campos opcionales (email, teléfono, barrio) no son obligatorios
+
+### /messages — Mensajes
+
+- [ ] La lista carga los mensajes ordenados por fecha (más reciente primero)
+- [ ] Los mensajes entrantes (IN) muestran ícono verde, salientes (OUT) azul
+- [ ] El canal se muestra como badge (whatsapp, email, etc.)
+- [ ] El contenido largo se trunca a 2 líneas
+
+### /calendar — Calendario
+
+- [ ] Los eventos se dividen en "Próximos" y "Pasados"
+- [ ] Los eventos de hoy tienen borde azul destacado
+- [ ] Se muestra "Hoy" / "Mañana" para fechas próximas, o la fecha completa
+- [ ] Los eventos pasados se muestran con opacidad reducida
+
+### /metrics — Métricas
+
+- [ ] Las métricas se agrupan por nombre
+- [ ] Cada card muestra el valor más reciente y la tendencia vs. el anterior
+- [ ] El historial de los últimos 5 registros se muestra en cada card
+- [ ] La tendencia es verde (subida) o roja (bajada)
+
+---
+
+## 4. Activar ICP paso a paso
+
+El ICP (Ideal Customer Profile) define el perfil objetivo del broker y se usa para calcular el score de alianzas, compradores y propietarios.
+
+### 4.1 Crear un perfil ICP
+
+1. Ir a `/intake`
+2. En el panel "Perfil ICP activo", hacer click en "Crear nuevo perfil ICP"
+3. Completar:
+   - **Nombre**: ej. "ICP Premium CABA 2024"
+   - **Ticket mínimo**: ej. 300000 (en USD)
+   - **Barrios preferidos**: ej. "Palermo, Recoleta, Belgrano" (separados por coma)
+   - **Tipos de propiedad**: ej. "departamento, PH" (separados por coma)
+4. Hacer click en "Crear perfil"
+
+### 4.2 Activar el perfil ICP
+
+1. El perfil aparece en la lista de "Perfiles disponibles"
+2. Hacer click en "Activar como ICP"
+3. El sistema desactiva todos los demás perfiles y activa el seleccionado
+4. El perfil activo se muestra con el badge "ICP activo" en azul
+
+### 4.3 Recalcular scores de alianzas
+
+1. Ir a `/alliances`
+2. Hacer click en "Recalcular scores"
+3. El sistema usa el ICP activo para recalcular el score (0-100) de cada alianza
+4. Los scores se actualizan en tiempo real en las cards
+
+**Criterios de scoring para alianzas:**
+- Ticket mínimo: 40 pts (match completo), 20 pts (70% del mínimo ICP)
+- Superposición de barrios: hasta 40 pts proporcional al overlap
+- Estado: 20 pts (active), 10 pts (prospect)
+
+---
+
+## 5. Insertar datos de prueba
+
+Para probar la app con datos reales, podés ejecutar este SQL en Supabase:
+
+```sql
+-- Perfil ICP
+INSERT INTO agent_profiles (name, is_active, min_ticket_usd, preferred_neighborhoods, focus_property_types)
+VALUES (
+  'ICP Premium 2024', true, 300000,
+  '["Palermo", "Recoleta", "Belgrano"]'::jsonb,
+  '["departamento", "PH"]'::jsonb
+);
+
+-- Alianzas de prueba
+INSERT INTO alliances (name, type, contact_name, neighborhoods, min_ticket_usd, status, score)
+VALUES
+  ('InmoGrupo SRL', 'broker', 'Ana López', '["Palermo", "Villa Crespo"]'::jsonb, 280000, 'active', 75),
+  ('Desarrollos Norte', 'desarrolladora', 'Pedro García', '["Núñez", "Belgrano"]'::jsonb, 400000, 'active', 85),
+  ('MiniProp', 'gestor', 'Laura Martínez', '["Flores", "Caballito"]'::jsonb, 120000, 'prospect', 30);
+
+-- Lead de prueba
+INSERT INTO intake_leads (name, email, phone, source, budget_usd, neighborhood, status)
+VALUES ('Carlos Pérez', 'carlos@mail.com', '+54 9 11 1234-5678', 'referido', 250000, 'Palermo', 'new');
+
+-- Evento de calendario
+INSERT INTO calendar_events (title, start_at, event_type, contact_name)
+VALUES ('Reunión con Carlos Pérez', NOW() + INTERVAL '2 hours', 'reunión', 'Carlos Pérez');
+
+-- Métricas
+INSERT INTO metrics (metric_name, metric_value, metric_date)
+VALUES
+  ('leads_mes', 12, CURRENT_DATE),
+  ('leads_mes', 8, CURRENT_DATE - INTERVAL '1 month'),
+  ('visitas_mes', 6, CURRENT_DATE),
+  ('conversion_rate', 33, CURRENT_DATE);
+
+-- Item de inteligencia
+INSERT INTO intelligence_items (title, content, source, category, tags)
+VALUES (
+  'Sube la demanda en Palermo en Q1 2024',
+  'Según ZonaProp, la demanda de departamentos en Palermo creció un 18% en el primer trimestre.',
+  'ZonaProp',
+  'demanda',
+  '["Palermo", "departamentos", "2024"]'::jsonb
+);
 ```
 
 ---
 
-## 8. Troubleshooting
+## 6. Troubleshooting
 
-### `Supabase not configured` / datos vacíos
+### Error: "relation does not exist"
 
-Normal si `.env.local` no está configurado. Las páginas muestran estado vacío sin romper.
+**Causa:** Las tablas no fueron creadas.
+**Solución:** Ejecutar `supabase/bootstrap.sql` en el SQL Editor de Supabase.
 
-### `policy already exists`
+### Error: "new row violates row-level security policy"
 
-Significa que se usó `CREATE POLICY IF NOT EXISTS` (no soportado). Solución: usar `DROP POLICY IF EXISTS` antes del `CREATE POLICY`. Los archivos SQL de este repo ya lo hacen correctamente.
+**Causa:** RLS activo y `app.org_id` no configurado.
+**Solución (desarrollo):** Las políticas incluyen `org_id IS NULL OR ...`, así que los inserts sin `org_id` deberían funcionar. Si sigue fallando, deshabilitar RLS temporalmente:
+```sql
+ALTER TABLE <tabla> DISABLE ROW LEVEL SECURITY;
+```
 
-### `relation "xxx" does not exist`
+### Error: "permission denied for table"
 
-La tabla no existe en Supabase. Solución: ejecutar `bootstrap.sql`.
+**Causa:** El cliente anon no tiene permisos.
+**Solución:** Verificar que RLS esté habilitado con políticas correctas, o ir a Authentication > Policies en Supabase y verificar las políticas de cada tabla.
 
-### `invalid input syntax for type uuid`
+### Error: "CREATE POLICY IF NOT EXISTS" no funciona
 
-El `app.org_id` no está seteado. Las policies en este setup usan `USING (true)` para simplicidad. En producción, reemplazar con autenticación real via `auth.uid()`.
+**Causa:** Esta sintaxis no existe en PostgreSQL.
+**Solución:** El bootstrap.sql usa el patrón correcto: `DROP POLICY IF EXISTS` + `CREATE POLICY`. Si ves este error en otro script, reemplazarlo con ese patrón.
+
+### La app no conecta con Supabase
+
+**Causa:** Variables de entorno no configuradas.
+**Solución:**
+1. Verificar que existe `.env.local` (no solo `.env.example`)
+2. Verificar que las variables tienen el prefijo `NEXT_PUBLIC_`
+3. Reiniciar el servidor de desarrollo (`npm run dev`)
+
+### El ICP no se activa correctamente
+
+**Causa:** El update de `agent_profiles` falla por RLS.
+**Solución:** Verificar que las políticas de `agent_profiles` están aplicadas. Ejecutar el bootstrap.sql nuevamente.
+
+### Los scores de alianzas muestran 0
+
+**Causa:** No hay ICP activo o las alianzas no tienen datos de barrios/ticket.
+**Solución:**
+1. Activar un perfil ICP desde `/intake`
+2. Asegurarse de que las alianzas tienen `min_ticket_usd` y `neighborhoods` poblados
+3. Hacer click en "Recalcular scores" en `/alliances`
 
 ---
 
-## 9. Estructura del proyecto
+## 7. Estructura del proyecto
 
 ```
 brokeros/
 ├── src/
 │   ├── app/
-│   │   ├── layout.tsx         # Layout con sidebar
-│   │   ├── today/             # Dashboard de hoy
-│   │   ├── alliances/         # Alianzas + scoring
-│   │   ├── intelligence/      # Inteligencia de mercado
-│   │   ├── intake/            # Leads + ICP
-│   │   ├── messages/          # Mensajes
-│   │   ├── calendar/          # Calendario
-│   │   └── metrics/           # KPIs
+│   │   ├── layout.tsx          # Layout principal con sidebar
+│   │   ├── globals.css         # Tailwind directives
+│   │   ├── today/page.tsx      # Dashboard del día
+│   │   ├── alliances/
+│   │   │   ├── page.tsx        # Lista de alianzas
+│   │   │   ├── RecalcScoresButton.tsx
+│   │   │   └── actions.ts      # Server action: recalcular scores
+│   │   ├── intelligence/page.tsx
+│   │   ├── intake/
+│   │   │   ├── page.tsx        # Lista + server fetch
+│   │   │   ├── IcpPanel.tsx    # Panel ICP (client component)
+│   │   │   ├── IntakeLeadForm.tsx # Formulario de leads
+│   │   │   └── actions.ts      # Server actions: activar ICP, crear lead
+│   │   ├── messages/page.tsx
+│   │   ├── calendar/page.tsx
+│   │   └── metrics/page.tsx
 │   ├── components/
-│   │   ├── Sidebar.tsx
-│   │   └── ScoreBadge.tsx
+│   │   ├── Sidebar.tsx         # Navegación lateral
+│   │   └── ScoreBadge.tsx      # Badge de score coloreado
 │   └── lib/
-│       ├── scoring.ts         # Lógica ICP-aware
-│       └── supabase/          # Client, server, types
+│       ├── scoring.ts          # Lógica de scoring vs ICP
+│       └── supabase/
+│           ├── client.ts       # Cliente browser (SSR)
+│           ├── server.ts       # Cliente server (SSR)
+│           └── types.ts        # TypeScript types para todas las tablas
 ├── supabase/
-│   ├── bootstrap.sql          # Setup mínimo idempotente
-│   └── full_setup.sql         # Setup documentado
-└── docs/
-    └── SETUP.md               # Este archivo
+│   ├── bootstrap.sql           # Script SQL mínimo e idempotente
+│   └── full_setup.sql          # Script SQL completo con comentarios
+├── docs/
+│   └── SETUP.md                # Este archivo
+├── .env.example                # Template de variables de entorno
+├── package.json
+├── tailwind.config.ts
+└── tsconfig.json
 ```
